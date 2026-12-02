@@ -16,7 +16,7 @@ import sys
 import urllib.request
 
 MIRRORS = ("https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/",
-           "https://github.com/DmitrofNETDev/Teveration-1/releases/download/v1.0/")
+           "https://github.com/DmitrofNETDev/Teveration-1/raw/weights/")
 
 
 def _fetch(name, path):
@@ -52,7 +52,7 @@ def _manifest(folder):
 
 
 def download(a):
-    """the five packs come from Hugging Face (or the GitHub release); the small files are in the repository's model/"""
+    """the five packs come from Hugging Face (or the weights branch on GitHub); the small files are in the repository's model/"""
     man = _manifest(a.model)
     for name, meta in man["files"].items():
         path = os.path.join(a.model, name)

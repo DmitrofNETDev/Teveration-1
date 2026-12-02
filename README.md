@@ -5,7 +5,7 @@
 (edges, depth, colorization, three styles) and dense prediction (segmentation, depth, surface normals). Built without
 any retraining.
 
-- Model files: [Hugging Face](https://huggingface.co/DmitrofNET/Teveration-1) (and the release of this repository)
+- Model files: [Hugging Face](https://huggingface.co/DmitrofNET/Teveration-1) (and the [`weights` branch](https://github.com/DmitrofNETDev/Teveration-1/tree/weights) of this repository, via Git LFS)
 - Original model: [linlinlinlinsdada/Jeveration](https://huggingface.co/linlinlinlinsdada/Jeveration), [paper](https://arxiv.org/abs/2611.24738)
 
 ![Text-to-image, original next to Teveration 1](benchmarks/results/t2i_1.jpg)

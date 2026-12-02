@@ -5,7 +5,7 @@ __pycache__/
 *.egg-info/
 build/lib/
 dist/
-# the five packs are release assets (python -m teveration download), not git files
+# the five packs live on Hugging Face and on the weights branch (python -m teveration download), not on main
 model/*.safetensors
 model/*.part
 # source models and work files of a build

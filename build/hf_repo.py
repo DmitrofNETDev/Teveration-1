@@ -64,6 +64,15 @@ def main():
     for f in sorted(os.listdir(img)):
         if f.endswith(".jpg"):
             shutil.copyfile(os.path.join(img, f), os.path.join(a.out, "images", f))
+    std = os.path.join(img, "standard")                              # benchmarks/standard.py results, when they exist
+    if os.path.isdir(std):
+        for f in sorted(os.listdir(std)):
+            if f == "STANDARD.md":
+                shutil.copyfile(os.path.join(std, f), os.path.join(a.out, "STANDARD_BENCHMARKS.md"))
+            elif f == "standard_metrics.json":
+                shutil.copyfile(os.path.join(std, f), os.path.join(a.out, f))
+            elif f.endswith(".jpg"):
+                shutil.copyfile(os.path.join(std, f), os.path.join(a.out, "images", f))
     print("\n".join(f"{os.path.getsize(os.path.join(a.out, f)) / 1e6:9.1f} MB  {f}" for f in sorted(os.listdir(a.out)) if os.path.isfile(os.path.join(a.out, f))))
 
 

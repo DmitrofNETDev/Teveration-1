@@ -147,14 +147,20 @@ Balanced also: load 5 s, image-to-image 0.30 s, dense prediction 0.92 s, process
 text-to-image only needs 4.0 GB of GPU memory. On the CPU alone: 9 s per picture, 4.2 GB of RAM.
 
 The pictures match their prompts as well as the original's do, but they are not the same pictures: compositions and
-colours shift. This is a small-sample fidelity check against the original. GenEval, DPG-Bench, HPSv2.1 and NYUv2
-ground-truth scores are being measured for both models in one harness (`benchmarks/standard.py`); results will be added here.
+colours shift. This is a small-sample fidelity check against the original. The public benchmarks follow.
 
 ![Image-to-image: input, original, Teveration 1](images/i2i.jpg)
 
 ![Segmentation, depth and surface normals: original and Teveration 1](images/dense.jpg)
 
 More comparison sheets: `images/t2i_2.jpg` to `images/t2i_4.jpg`.
+
+## Standard benchmarks
+
+<!-- standard-benchmarks:begin -->
+GenEval, DPG-Bench, HPSv2.1, NYUv2 and image-to-image structure fidelity are being measured for Teveration and for the
+original with `benchmarks/standard.py`. The results appear here when the run ends.
+<!-- standard-benchmarks:end -->
 
 ## How it was made
 
@@ -180,8 +186,7 @@ The full analysis and every measurement:
   quantized kernels of the CUDA backend did not give repeatable results on these matrices. On the CPU nothing is unpacked.
 - On CUDA, between 1 in 1,000 and 1 in 100 runs differ from a repeat of themselves, at rounding level (correlation
   0.99999 or higher). The CPU path is bit-exact.
-- Outputs drift from the original's; dense maps differ by a few percent. The public benchmarks (GenEval, DPG-Bench, HPSv2.1, NYUv2) are
-  running with `benchmarks/standard.py`; no result yet.
+- Outputs drift from the original's; dense maps differ by a few percent. Public benchmark scores are under Standard benchmarks.
 - AMD, Intel and Apple GPUs are built and self-tested in CI but not measured on hardware.
 - No training was done. A distilled successor at about 1.5 GB is planned.
 - Inherits Jeveration's limits: 512 px output, English prompts, 13 indoor classes for segmentation.

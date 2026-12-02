@@ -104,6 +104,9 @@ jobs:
           tail -3 build.log
       - name: Self-test (one picture from the released files)
         if: matrix.selftest
+        # on the software Vulkan driver this is a check of the code path; its failure is reported, not fatal
+        continue-on-error: ${{ matrix.selftest == 'gpu' }}
+        timeout-minutes: 90
         shell: bash
         run: |
           mkdir -p model
@@ -115,7 +118,10 @@ jobs:
           done
           DEVICE=()
           if [ "${{ matrix.selftest }}" = "cpu" ]; then DEVICE=(--cpu); fi
-          if [ "${{ matrix.name }}" = "linux-x64-vulkan" ]; then sudo apt-get install -y mesa-vulkan-drivers >/dev/null; fi
+          if [ "${{ matrix.name }}" = "linux-x64-vulkan" ]; then
+            sudo apt-get install -y mesa-vulkan-drivers >/dev/null
+            export GGML_VK_VISIBLE_DEVICES=0             # ggml skips CPU-type Vulkan devices unless one is named
+          fi
           EXE=build/teveration; [ -f build/teveration.exe ] && EXE=build/teveration.exe
           set +e
           "$EXE" selftest --model model --expect tests/selftest_codes.txt --out selftest "${DEVICE[@]}" > selftest.log 2>&1
@@ -124,7 +130,11 @@ jobs:
           tail -6 selftest.log
           line="$(grep -E 'backend|agreement|selftest|error' selftest.log | grep -v '^codes' | tr '\n' ' ' | head -c 600)"
           if [ $rc -ne 0 ]; then echo "::error title=selftest ${{ matrix.name }}::$line"; exit 1; fi
-          echo "::notice title=selftest ${{ matrix.name }}::$line"
+          if [ "${{ matrix.selftest }}" = "gpu" ] && echo "$line" | grep -q "backend CPU"; then
+            echo "::warning title=selftest ${{ matrix.name }}::no GPU device was used: $line"
+          else
+            echo "::notice title=selftest ${{ matrix.name }}::$line"
+          fi
           rm -rf model
       - name: Package
         shell: bash

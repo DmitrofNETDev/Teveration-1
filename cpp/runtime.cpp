@@ -153,8 +153,10 @@ void Teveration::load(const Options & o) {
     if (!opt.mmproj.empty()) {
         clip_context_params cp = {};
         cp.use_gpu = opt.gpu;
-        cp.flash_attn_type = CLIP_FLASH_ATTN_TYPE_AUTO;
+        const char * fa = getenv("TEVERATION_FLASH_ATTN");                  // plain attention, see Backbone::load
+        cp.flash_attn_type = fa && atoi(fa) != 0 ? CLIP_FLASH_ATTN_TYPE_AUTO : CLIP_FLASH_ATTN_TYPE_DISABLED;
         cp.warmup = false;
+        cp.image_max_tokens = 432;              // 576 x 768 at most (dense prediction): no buffers for larger pictures
         vision = clip_init(opt.mmproj.c_str(), cp).ctx_v;
         if (!vision) fail("cannot load the vision tower " + opt.mmproj);
     }

@@ -4,23 +4,32 @@
 #include "llama-adapter.h"          // internal header of llama.cpp: the adapter's tensors
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <map>
+#include <string>
 
 namespace tev {
 
-// On a GPU the quantized adapter factors are unpacked to half precision when they are loaded. The fork's CUDA kernels for
-// quantized weights are not repeatable on the adapter's matrices (the same input gave different hidden states in about
-// 40% of the runs, measured; half-precision factors and the CPU path are bit-exact every time). The files stay small;
-// this costs GPU memory only: the factors take 2 GB instead of 0.5 to 1 GB.
+// On a GPU the quantized adapter factors are unpacked to half precision when they are loaded, because the fork's CUDA
+// kernels for quantized weights do not repeat on these matrices. Measured on an RTX 4070 (teveration probe --repeat):
+// with Q8_0 factors the same input gave different hidden states in about half of the runs (correlation 0.9996 between
+// runs); with one factor unpacked, a few runs per thousand, and one configuration ended in an illegal memory access.
+// With both in half precision a repeated request is bit-exact, and about one run in a thousand differs at rounding level
+// (correlation 0.99999) when requests of different lengths alternate. The CPU path keeps the factors quantized and is
+// bit-exact. The files stay small; the cost is GPU memory (the factors take 2 GB instead of 0.5 to 1 GB).
+// TEVERATION_ADAPTER_F16 = ab (default) | a | b | none selects the factors, for debugging.
 static void adapter_to_f16(llama_adapter_lora * ad) {
     struct Job { ggml_tensor ** slot; ggml_tensor * dst; };
     std::map<ggml_backend_buffer_type_t, ggml_context *> ctxs;
     std::vector<Job> jobs;
     const size_t n = ad->ab_map.size() * 2;
+    const char * only = getenv("TEVERATION_ADAPTER_F16");
+    const std::string which = only ? only : "ab";
     for (auto & it : ad->ab_map) {
         for (ggml_tensor ** slot : {&it.second.a, &it.second.b}) {
             ggml_tensor * t = *slot;
+            if (which.find(slot == &it.second.a ? 'a' : 'b') == std::string::npos) continue;
             if (!ggml_is_quantized(t->type) || ggml_backend_buffer_is_host(t->buffer)) continue;
             ggml_backend_buffer_type_t buft = ggml_backend_buffer_get_type(t->buffer);
             if (!ctxs.count(buft)) {
@@ -75,15 +84,21 @@ void Backbone::load(const std::string & model_path, const std::string & adapter_
     n_embd = llama_model_n_embd(model);
 
     llama_context_params cp = llama_context_default_params();
-    cp.n_ctx = 2048;                        // prompt (at most 128 tokens + template) or image prefix + 128 / 432 decision tokens
-    cp.n_batch = 2048;
-    cp.n_ubatch = 2048;                     // the decision block must be one physical batch: its tokens see each other
+    cp.n_ctx = 1024;                        // prompt (at most 128 tokens + template) or image prefix + 128 / 432 decision tokens
+    cp.n_batch = 512;
+    cp.n_ubatch = 512;                      // the decision block must be one physical batch: its tokens see each other
+    cp.n_outputs_max = 432;                 // no more outputs than spatial queries: keeps the reserved output buffers small
     cp.n_seq_max = 1;
     cp.n_threads = n_threads;
     cp.n_threads_batch = n_threads;
     cp.embeddings = true;                   // the output is the final hidden state, not a next-token distribution
     cp.pooling_type = LLAMA_POOLING_TYPE_NONE;
     cp.no_perf = true;
+    // Plain attention (matrix products and a softmax) instead of the fused flash-attention kernels. On CUDA the fork's
+    // flash-attention kernel for this model's 256-wide heads read outside its buffers with batches of our sizes: results
+    // that changed between identical runs, and now and then an illegal memory access. TEVERATION_FLASH_ATTN=1 turns it back on.
+    const char * fa = getenv("TEVERATION_FLASH_ATTN");
+    cp.flash_attn_type = fa && atoi(fa) != 0 ? LLAMA_FLASH_ATTN_TYPE_ENABLED : LLAMA_FLASH_ATTN_TYPE_DISABLED;
     ctx = llama_init_from_model(model, cp);
     if (!ctx) fail("cannot create the backbone context");
 

@@ -1,6 +1,6 @@
 # Teveration 1 C++ runtime. Builds on PrismML's llama.cpp fork (it has the ternary tensor type and Qwen3.5):
 #
-#   git clone -b prism https://github.com/PrismML-Eng/llama.cpp
+#   git clone https://github.com/PrismML-Eng/llama.cpp && git -C llama.cpp checkout 43f31f400c66dd44ce52a044119db77c271fed06
 #   cmake -S cpp -B build -DLLAMA_DIR=<that checkout> -DCMAKE_BUILD_TYPE=Release [-DGGML_CUDA=ON | -DGGML_VULKAN=ON | -DGGML_HIP=ON]
 #   cmake --build build --config Release -j
 cmake_minimum_required(VERSION 3.20)
@@ -16,6 +16,29 @@ set(LLAMA_DIR "" CACHE PATH "checkout of PrismML-Eng/llama.cpp (branch prism)")
 if(NOT EXISTS "${LLAMA_DIR}/include/llama.h")
     message(FATAL_ERROR "set -DLLAMA_DIR=<checkout of PrismML-Eng/llama.cpp>")
 endif()
+
+# The engine needs small changes to llama.cpp (cpp/patches). They are applied to the checkout here, once.
+find_package(Git QUIET)
+file(GLOB TEVERATION_PATCHES "${CMAKE_CURRENT_SOURCE_DIR}/patches/*.patch")
+list(SORT TEVERATION_PATCHES)
+foreach(patch ${TEVERATION_PATCHES})
+    get_filename_component(patch_name "${patch}" NAME)
+    if(NOT GIT_FOUND)
+        message(FATAL_ERROR "git is needed to apply ${patch_name} to ${LLAMA_DIR}")
+    endif()
+    execute_process(COMMAND "${GIT_EXECUTABLE}" apply --reverse --check --ignore-whitespace "${patch}"
+                    WORKING_DIRECTORY "${LLAMA_DIR}" RESULT_VARIABLE already OUTPUT_QUIET ERROR_QUIET)
+    if(already EQUAL 0)
+        message(STATUS "llama.cpp patch already applied: ${patch_name}")
+    else()
+        execute_process(COMMAND "${GIT_EXECUTABLE}" apply --ignore-whitespace "${patch}"
+                        WORKING_DIRECTORY "${LLAMA_DIR}" RESULT_VARIABLE failed ERROR_VARIABLE why)
+        if(NOT failed EQUAL 0)
+            message(FATAL_ERROR "cannot apply ${patch_name} to ${LLAMA_DIR} (is it the commit named in the README?): ${why}")
+        endif()
+        message(STATUS "llama.cpp patch applied: ${patch_name}")
+    endif()
+endforeach()
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)          # one self-contained executable
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)

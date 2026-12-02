@@ -7,7 +7,7 @@ Teveration 1 is built from the works below. All are licensed under the Apache Li
 
 - Paper: "Jeveration: System One Models Now Generate", https://arxiv.org/abs/2611.24738
 - Code: https://github.com/Carol-lyh/Jeveration, commit `cf74be36efe522bdf49adc3326fe233190731812`. Its inference package
-  is included unmodified in `teveration/third_party/Jeveration/`, with its own `LICENSE`, `NOTICE` and
+  is included unmodified in `third_party/Jeveration/` (the benchmark runs the original model with it), with its own `LICENSE`, `NOTICE` and
   `THIRD_PARTY_NOTICES.md` (which cover the TA-TiTok file it vendors).
 - Weights: https://huggingface.co/linlinlinlinsdada/Jeveration (`jeveration.pt`, `source_decoder512.pt`), license
   apache-2.0. Copyright 2026 The Jeveration Authors.
@@ -24,13 +24,15 @@ Upstream NOTICE:
 ## Qwen3.5-4B
 
 - https://huggingface.co/Qwen/Qwen3.5-4B, revision `851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`. Copyright 2026 Alibaba Cloud.
-- Used: the small full-precision tensors of the language model, the vision tower, the tokenizer and configuration files
-  (`model/qwen/`), and the full weights as the reference the low-rank path is fitted to.
+- Used: the small full-precision tensors of the language model, and the full weights as the reference the low-rank
+  path is fitted to.
 
 ## Ternary Bonsai 2 4B
 
-- https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-mlx-2bit. Copyright 2026-present Prism ML, Inc.
-- Used: the ternary matrices, their scales and sign patterns, and the ternary token embedding.
+- https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf and https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-mlx-2bit.
+  Copyright 2026-present Prism ML, Inc.
+- Used: the ternary matrices, their scales and sign patterns, the ternary token embedding and the tokenizer
+  (`Ternary-Bonsai-2-4B-PTQ1_0.gguf`), and the vision tower (`Ternary-Bonsai-2-4B-mmproj-Q8_0.gguf`).
 
 Upstream NOTICE:
 
@@ -47,7 +49,7 @@ Created using Bonsai by Prism ML.
 
 - https://github.com/bytedance/1d-tokenizer; tokenizer weights https://huggingface.co/turkeyju/tokenizer_tatitok_bl128_vq,
   revision `7650d466a955c754265d20e57513518a4e049f00`. Copyright 2024 Bytedance Ltd. and/or its affiliates.
-- Used: the VQ-128 codebook and `config.json`. Jeveration's decoders are fine-tuned from this tokenizer's decoder.
+- Used: the VQ-128 codebook. Jeveration's decoders are fine-tuned from this tokenizer's decoder.
 
 ## CLIP ViT-L/14-336
 
@@ -56,7 +58,17 @@ Created using Bonsai by Prism ML.
 - Used: the text tower, as the text input of the decoder. The benchmark also uses the full model as a judge; it is not
   part of the released files.
 
+## llama.cpp (PrismML fork)
+
+- https://github.com/PrismML-Eng/llama.cpp, commit `43f31f400c66dd44ce52a044119db77c271fed06`, MIT license. Copyright (c)
+  2023-2026 The ggml authors; the fork's additions (ternary tensor types, Hadamard-rotated weights, Qwen3.5) are by Prism ML.
+- The engine in `cpp/` links it statically and applies the changes in `cpp/patches/`. The engine archives of a release
+  therefore contain it, together with the libraries it vendors: cpp-httplib (MIT), nlohmann/json (MIT) and stb (MIT or
+  public domain). Their license texts are in that repository.
+- The CUDA archives for Windows come with NVIDIA's CUDA runtime libraries in a separate archive, redistributed under the
+  NVIDIA CUDA Toolkit end user license agreement.
+
 ## Python packages
 
-PyTorch, Transformers, Accelerate, open_clip, OmegaConf, einops, NumPy, Pillow and safetensors are installed separately
-under their own licenses.
+The binding needs NumPy and Pillow. The export scripts and the benchmark also use PyTorch, Transformers, Accelerate,
+open_clip, OmegaConf, einops, safetensors and gguf. All are installed separately under their own licenses.

@@ -4,7 +4,9 @@
 //   teveration i2i   --model DIR --task depth --source map.png [--caption "..."] [--seed 0] [--out out]
 //   teveration dense --model DIR --image room.png [--out out]
 //   teveration serve --model DIR [--host 127.0.0.1] [--port 8188]      (HTTP: OpenAI images API, see server.cpp)
-//   teveration probe --model DIR --ref DIR        (parity against tensors dumped from the PyTorch model, see tests/)
+//   teveration selftest --model DIR [--expect tests/selftest_codes.txt] [--out DIR]     (one fixed request, checked)
+//   teveration probe --model DIR --ref DIR [--repeat N [--alternate]]     (parity against tensors dumped from the PyTorch
+//                                                  model, and whether repeated runs give the same bits)
 //
 // --model DIR holds the GGUF files (backbone, adapter, image, mmproj); each can also be given on its own with
 // --backbone / --adapter / --image-gguf / --mmproj. --quality small|balanced|high picks the adapter file (default balanced).
@@ -159,8 +161,61 @@ static int probe(const Args & a) {
             return d;
         };
         std::string pat;
-        for (int r = 0; r < reps; r++) pat += maxdiff(m.bb.forward({seg}, tail.f, Backbone::text_pos(n, N)), hq) == 0 ? '.' : 'X';
+        for (int r = 0; r < reps; r++) {
+            const std::vector<float> h2 = m.bb.forward({seg}, tail.f, Backbone::text_pos(n, N));
+            const float d = maxdiff(h2, hq);
+            pat += d == 0 ? '.' : 'X';
+            if (d != 0) {                          // where and how much: rounding noise or garbage
+                int tokens = 0, first = -1, dims = 0;
+                for (int i = 0; i < N; i++) {
+                    int nd = 0;
+                    for (int j = 0; j < H; j++) nd += h2[(size_t) i * H + j] != hq[(size_t) i * H + j];
+                    if (nd) { tokens++; dims += nd; if (first < 0) first = i; }
+                }
+                fprintf(stderr, "repeat %d differs: max |d| %.3g, corr %.8f, %d of %d tokens (first %d), %d values\n", r, d, corr(h2, hq), tokens, N, first, dims);
+            }
+        }
         printf("backbone repeats     %s\n", pat.c_str());
+        if (a.has("alternate")) {
+            // requests of different lengths in turn: each must still equal its own first run
+            const int V = 3;
+            std::vector<Segment> segs(V);
+            std::vector<std::vector<float>> first(V);
+            for (int v = 0; v < V; v++) {
+                segs[v].tokens.assign(ids.i.begin(), ids.i.end() - 3 * v);
+                segs[v].pos = Backbone::text_pos(0, (int) segs[v].tokens.size());
+            }
+            pat.clear();
+            for (int r = 0; r < reps * V; r++) {
+                const int v = r % V, nv = (int) segs[v].tokens.size();
+                const std::vector<float> h2 = m.bb.forward({segs[v]}, tail.f, Backbone::text_pos(nv, N));
+                if (first[v].empty()) { first[v] = h2; continue; }
+                const float d = maxdiff(h2, first[v]);
+                pat += d == 0 ? '.' : 'X';
+                if (d != 0) {
+                    int tokens = 0, firstt = -1, dims = 0;
+                    for (int i = 0; i < N; i++) {
+                        int nd = 0;
+                        for (int j = 0; j < H; j++) nd += h2[(size_t) i * H + j] != first[v][(size_t) i * H + j];
+                        if (nd) { tokens++; dims += nd; if (firstt < 0) firstt = i; }
+                    }
+                    fprintf(stderr, "alternate repeat %d (variant %d) differs: max |d| %.3g, corr %.8f, %d of %d tokens (first %d), %d values\n", r, v, d, corr(h2, first[v]), tokens, N, firstt, dims);
+                }
+            }
+            printf("alternating repeats  %s\n", pat.c_str());
+        }
+        {
+            std::vector<int32_t> codes(N);
+            for (int i = 0; i < N; i++) codes[i] = (i * 2654435761u) % (uint32_t) net.codebook_size;
+            const std::vector<float> tg0 = m.net.text_guidance(m.bpe.encode("A lighthouse on a rocky cliff under a stormy sky."));
+            const std::vector<float> im0 = m.net.decode(codes, tg0);
+            std::string p1, p2;
+            for (int r = 0; r < reps; r++) {
+                p1 += maxdiff(m.net.text_guidance(m.bpe.encode("A lighthouse on a rocky cliff under a stormy sky.")), tg0) == 0 ? '.' : 'X';
+                p2 += maxdiff(m.net.decode(codes, tg0), im0) == 0 ? '.' : 'X';
+            }
+            printf("text tower repeats   %s\ndecoder repeats      %s\n", p1.c_str(), p2.c_str());
+        }
         const std::vector<float> l0 = m.net.code_logits(ref_hq, state.f, k);
         pat.clear();
         for (int r = 0; r < reps; r++) pat += maxdiff(m.net.code_logits(ref_hq, state.f, k), l0) == 0 ? '.' : 'X';
@@ -264,7 +319,7 @@ static int probe_vision(const Args & a) {
 int main(int argc, char ** argv) {
     Args a;
     if (argc < 2) {
-        fprintf(stderr, "usage: teveration t2i|i2i|dense|serve|probe --model DIR ...   (see the top of cpp/main.cpp or the README)\n");
+        fprintf(stderr, "usage: teveration t2i|i2i|dense|serve|selftest|probe --model DIR ...   (see the top of cpp/main.cpp or the README)\n");
         return 2;
     }
     a.cmd = argv[1];
@@ -288,6 +343,42 @@ int main(int argc, char ** argv) {
             m.load(o);
             fprintf(stderr, "loaded in %.1f s (image part on %s)\n", now_s() - t0, m.net.backend_name().c_str());
             return serve(m, a.get("host", "127.0.0.1"), atoi(a.get("port", "8188").c_str()));
+        }
+        if (a.cmd == "selftest") {
+            // one fixed request; with --expect FILE (128 code indices, tests/selftest_codes.txt) the codes are compared with
+            // the ones the reference build (CPU, Windows) chose. Other backends round differently and a code is a draw from
+            // a distribution, so agreement is partial: about half on another backend, near zero for a broken build.
+            m.load(options(a, false));
+            const double t_load = now_s() - t0;
+            std::vector<int32_t> codes;
+            t0 = now_s();
+            const Image im = m.text_to_image("A lighthouse on a rocky cliff under a stormy sky.", 0, nullptr, &codes);
+            const double t_run = now_s() - t0;
+            double mean = 0, var = 0;
+            for (uint8_t v : im.rgb) mean += v;
+            mean /= im.rgb.size();
+            for (uint8_t v : im.rgb) var += (v - mean) * (v - mean);
+            const double sd = std::sqrt(var / im.rgb.size());
+            printf("backend %s | load %.1f s | picture %.2f s | pixel mean %.1f, deviation %.1f\ncodes", m.net.backend_name().c_str(), t_load, t_run, mean, sd);
+            for (int32_t c : codes) printf(" %d", c);
+            printf("\n");
+            if (a.has("out")) {
+                fs::create_directories(out);
+                save_png(out + "/selftest.png", im.rgb.data(), im.width, im.height);
+            }
+            bool ok = sd > 20;                                   // a blank or flat picture is a failure on its own
+            if (a.has("expect")) {
+                FILE * fp = fopen(a.get("expect").c_str(), "rb");
+                if (!fp) fail("cannot read " + a.get("expect"));
+                int same = 0, n = 0, v = 0;
+                while (n < (int) codes.size() && fscanf(fp, "%d", &v) == 1) same += v == codes[n++];
+                fclose(fp);
+                const double share = n ? (double) same / n : 0;
+                printf("agreement with the reference codes: %d of %d (%.0f%%)\n", same, n, 100 * share);
+                ok = ok && n == (int) codes.size() && share >= atof(a.get("min-agreement", "0.3").c_str());
+            }
+            printf(ok ? "selftest passed\n" : "selftest FAILED\n");
+            return ok ? 0 : 1;
         }
         fs::create_directories(out);
         m.load(options(a, a.cmd != "t2i"));

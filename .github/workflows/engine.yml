@@ -4,7 +4,7 @@ on:
   push:
     tags: ["v*"]
     branches: ["**"]
-    paths: ["cpp/**", ".github/workflows/engine.yml"]
+    paths: ["cpp/**", "tests/selftest_codes.txt", ".github/workflows/engine.yml"]
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,7 @@ env:
   LLAMA_COMMIT: 43f31f400c66dd44ce52a044119db77c271fed06     # the fork commit the release was built and measured with
   CUDA_ARCHS: "75;80;86;89;90;120"
   VULKAN_VERSION: 1.4.313.2
+  MODEL_URL: https://huggingface.co/DmitrofNET/Teveration-1/resolve/main
 
 jobs:
   build:
@@ -22,13 +23,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: win-x64-cpu,     os: windows-2022,  flags: ""}
+          # selftest: the built engine generates one picture from the released files and its codes are compared with
+          # tests/selftest_codes.txt. "cpu" runs it on the CPU; "gpu" on the build's own backend (the runners have no GPU:
+          # Vulkan runs on Mesa's software driver, which checks the Vulkan code path, not an actual card).
+          - {name: win-x64-cpu,     os: windows-2022,  flags: "", selftest: cpu}
           - {name: win-x64-vulkan,  os: windows-2022,  flags: "-DGGML_VULKAN=ON"}
           - {name: win-x64-cuda,    os: windows-2022,  flags: "-DGGML_CUDA=ON"}
-          - {name: linux-x64-cpu,    os: ubuntu-22.04, flags: ""}
-          - {name: linux-x64-vulkan, os: ubuntu-22.04, flags: "-DGGML_VULKAN=ON"}
-          - {name: linux-x64-cuda,   os: ubuntu-22.04, flags: "-DGGML_CUDA=ON", container: "nvidia/cuda:12.6.3-devel-ubuntu22.04"}
-          - {name: macos-arm64-metal, os: macos-15,    flags: "-DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON"}
+          - {name: linux-x64-cpu,    os: ubuntu-22.04, flags: "", selftest: cpu}
+          - {name: linux-x64-vulkan, os: ubuntu-22.04, flags: "-DGGML_VULKAN=ON", selftest: gpu}
+          - {name: linux-x64-cuda,   os: ubuntu-22.04, flags: "-DGGML_CUDA=ON", container: "nvidia/cuda:12.9.0-devel-ubuntu22.04"}
+          - {name: macos-arm64-metal, os: macos-15,    flags: "-DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON", selftest: cpu}
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     name: ${{ matrix.name }}
@@ -53,7 +57,7 @@ jobs:
         if: matrix.name == 'win-x64-cuda'
         uses: Jimver/cuda-toolkit@v0.2.24
         with:
-          cuda: "12.6.2"
+          cuda: "12.9.0"
           method: network
           sub-packages: '["nvcc", "cudart", "cublas", "cublas_dev", "visual_studio_integration"]'
       - name: Vulkan SDK (Windows)
@@ -98,6 +102,30 @@ jobs:
             exit 1
           fi
           tail -3 build.log
+      - name: Self-test (one picture from the released files)
+        if: matrix.selftest
+        shell: bash
+        run: |
+          mkdir -p model
+          for f in Teveration-1-backbone-PTQ1_0.gguf Teveration-1-image-Q4_0.gguf Teveration-1-adapter-Q6_mix.gguf; do
+            if ! curl -sSfL --retry 5 -o "model/$f" "$MODEL_URL/$f"; then
+              echo "::warning title=selftest ${{ matrix.name }}::$f could not be downloaded from $MODEL_URL, self-test skipped"
+              exit 0
+            fi
+          done
+          DEVICE=()
+          if [ "${{ matrix.selftest }}" = "cpu" ]; then DEVICE=(--cpu); fi
+          if [ "${{ matrix.name }}" = "linux-x64-vulkan" ]; then sudo apt-get install -y mesa-vulkan-drivers >/dev/null; fi
+          EXE=build/teveration; [ -f build/teveration.exe ] && EXE=build/teveration.exe
+          set +e
+          "$EXE" selftest --model model --expect tests/selftest_codes.txt --out selftest "${DEVICE[@]}" > selftest.log 2>&1
+          rc=$?
+          set -e
+          tail -6 selftest.log
+          line="$(grep -E 'backend|agreement|selftest|error' selftest.log | grep -v '^codes' | tr '\n' ' ' | head -c 600)"
+          if [ $rc -ne 0 ]; then echo "::error title=selftest ${{ matrix.name }}::$line"; exit 1; fi
+          echo "::notice title=selftest ${{ matrix.name }}::$line"
+          rm -rf model
       - name: Package
         shell: bash
         run: |

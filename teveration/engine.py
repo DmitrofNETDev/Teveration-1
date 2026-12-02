@@ -112,6 +112,30 @@ def find_library(device="auto"):
     return path
 
 
+def _cuda_runtime(lib):
+    """The CUDA build needs NVIDIA's runtime libraries (cudart, cublas). They are found next to the engine, in a CUDA
+    Toolkit, or in a PyTorch / nvidia-* pip install; on Windows, when they are nowhere, the release's copy is fetched."""
+    folder = os.path.dirname(os.path.abspath(lib))
+    if platform.system() == "Windows":
+        if any(os.path.exists(os.path.join(d, "cublas64_12.dll")) for d in _dll_dirs(lib)):
+            return
+        if os.path.dirname(folder).startswith(os.path.join(cache_dir(), "engine")) or folder.startswith(os.path.join(cache_dir(), "engine")):
+            archive = os.path.join(folder, "cudart.zip")
+            _download(GH_RELEASE + "cudart-win-x64-cuda12.zip", archive, "the CUDA runtime libraries")
+            with zipfile.ZipFile(archive) as z:
+                z.extractall(folder)
+            os.remove(archive)
+    elif platform.system() == "Linux":
+        for p in sys.path:                               # pip's nvidia-cublas-cu12 / nvidia-cuda-runtime-cu12, as PyTorch installs them
+            for sub, name in (("cuda_runtime", "libcudart.so.12"), ("cublas", "libcublasLt.so.12"), ("cublas", "libcublas.so.12")):
+                f = os.path.join(p, "nvidia", sub, "lib", name)
+                if os.path.exists(f):
+                    try:
+                        ctypes.CDLL(f, mode=ctypes.RTLD_GLOBAL)
+                    except OSError:
+                        pass
+
+
 def _dll_dirs(lib):
     """Windows: where the engine's dependencies may live (its own folder, CUDA, the CUDA runtime that ships with PyTorch)"""
     dirs = [os.path.dirname(os.path.abspath(lib))]
@@ -152,10 +176,7 @@ class Teveration:
         assert quality in ADAPTERS, f"quality must be one of {tuple(ADAPTERS)}"
         self.folder = find_model(model, vision, quality)
         self.quality = quality
-        lib = lib or find_library(device)
-        if platform.system() == "Windows":
-            self._dirs = [os.add_dll_directory(d) for d in _dll_dirs(lib)]
-        self.lib = L = ctypes.CDLL(lib)
+        self.lib = L = self._open(lib, device)
         c, u8p, i32p, f32p = ctypes.c_char_p, ctypes.POINTER(ctypes.c_uint8), ctypes.POINTER(ctypes.c_int32), ctypes.POINTER(ctypes.c_float)
         L.tev_load.restype = ctypes.c_void_p
         L.tev_load.argtypes = [c, c, c, c, ctypes.c_int, ctypes.c_int]
@@ -176,6 +197,24 @@ class Teveration:
             raise RuntimeError("teveration: " + L.tev_last_error().decode(errors="replace"))
         self.backend = L.tev_backend(self.h).decode()
         self.vision = vision
+
+    def _open(self, lib, device):
+        """load the engine library; with device="auto" a backend whose runtime is missing falls back to the next one"""
+        fixed = lib or os.environ.get("TEVERATION_LIB")
+        order = [device] if (fixed or device != "auto" or platform.system() == "Darwin") else (["cuda"] if _has_nvidia() else []) + ["vulkan", "cpu"]
+        last = None
+        for d in order:
+            try:
+                path = fixed or find_library(d)
+                if "cuda" in engine_variant(d) or fixed:
+                    _cuda_runtime(path)
+                if platform.system() == "Windows":
+                    self._dirs = [os.add_dll_directory(x) for x in _dll_dirs(path)]
+                return ctypes.CDLL(path)
+            except OSError as err:                       # also urllib's errors: the archive of this backend is not there
+                last = err
+                print(f"teveration: the {d} engine could not be loaded ({err}); trying the next backend", file=sys.stderr)
+        raise RuntimeError(f"teveration: no engine could be loaded: {last}")
 
     def close(self):
         if getattr(self, "h", None):

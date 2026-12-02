@@ -109,7 +109,7 @@ def main():
     def run_engine(quality, device="auto"):
         t0 = time.time()
         tev = Teveration(model=a.model, device=device, quality=quality)
-        stats = {"load_s": time.time() - t0, "backend": tev.backend}
+        stats = {}
         r = {}
         _, lg = tev.text_to_image(prompts, state=t2i_state, k_masked=t2i_k, return_logits=True, decode=False)
         r["t2i_logits"] = torch.from_numpy(lg)
@@ -128,23 +128,10 @@ def main():
         for room in ev.rooms:
             d = tev.dense_predict(room)
             r["dense"].append({"seg": torch.from_numpy(d["seg"][0].astype(np.int64)), "depth": torch.from_numpy(d["depth"][0]), "normal": torch.from_numpy(d["normal"][0])})
-        # speed: complete pictures (backbone + head + decoder), the engine's own random draws
-        tev.text_to_image(prompts[:1], seed=1)
-        t0 = time.time()
-        tev.text_to_image(prompts[:8], seed=2)
-        stats["s_per_image"] = (time.time() - t0) / 8
-        t0 = time.time()
-        tev.image_to_image(ev.sources[5][None], "anime", seed=3)
-        stats["s_per_i2i"] = time.time() - t0
-        t0 = time.time()
-        tev.dense_predict(ev.rooms[0])
-        stats["s_per_dense"] = time.time() - t0
-        stats["gpu_gb"] = (gpu_used_mb() - base_gpu) / 1024
-        stats["ram_gb"] = rss_gb()
         return tev, r, stats
 
     for q in a.qualities.split(","):
-        tev, res[NAMES[q]], sysm[NAMES[q]] = run_engine(q)
+        tev, res[NAMES[q]], _ = run_engine(q)
         if q == a.qualities.split(",")[-1] or q == "balanced":
             res[DEC] = {"t2i_codes": res[ORIG]["t2i_codes"], "i2i_codes": res[ORIG]["i2i_codes"],
                         "t2i_img": tev.decode(res[ORIG]["t2i_codes"].numpy(), prompts),
@@ -153,22 +140,23 @@ def main():
         tev.close()
         del tev
         time.sleep(2)
-        print(NAMES[q], {k: (round(v, 3) if isinstance(v, float) else v) for k, v in sysm[NAMES[q]].items()}, flush=True)
 
-    # the CPU, balanced: one text-to-image picture
-    t0 = time.time()
-    tev = Teveration(model=a.model, device="cpu", quality="balanced", vision=False)
-    cpu = {"load_s": time.time() - t0, "backend": tev.backend}
-    tev.text_to_image(prompts[:1], seed=1)
-    t0 = time.time()
-    tev.text_to_image(prompts[:2], seed=2)
-    cpu["s_per_image"] = (time.time() - t0) / 2
-    cpu["ram_gb"] = rss_gb()
-    import multiprocessing
-    cpu["threads"] = multiprocessing.cpu_count() // 2
-    tev.close()
-    sysm["Teveration 1 balanced, CPU only"] = cpu
-    print("CPU", cpu, flush=True)
+    # speed and memory: each configuration in a process of its own, without PyTorch in it (benchmarks/system.py)
+    def system(*extra):
+        cmd = [sys.executable, os.path.join(REPO, "benchmarks", "system.py")] + (["--model", a.model] if a.model else []) + list(extra)
+        for attempt in range(2):
+            p = subprocess.run(cmd, capture_output=True, text=True)
+            line = [x for x in p.stdout.splitlines() if x.startswith("RESULT ")]
+            if line:
+                return json.loads(line[-1][7:])
+            print(f"benchmarks/system.py {' '.join(extra)} failed (exit {p.returncode}): {p.stderr[-600:]}", flush=True)
+        return {}
+    for q in a.qualities.split(","):
+        sysm[NAMES[q]] = system("--quality", q)
+        print(NAMES[q], sysm[NAMES[q]], flush=True)
+    sysm["Teveration 1 balanced, text-to-image only"] = system("--no-vision")
+    sysm["Teveration 1 balanced, CPU only"] = system("--device", "cpu", "--n", "2")
+    print("CPU", sysm["Teveration 1 balanced, CPU only"], flush=True)
 
     ev.dev = torch.device("cuda")
     metrics = ev.score(res)
@@ -220,12 +208,16 @@ def write_report(o, path):
     for n, m in s.items():
         if n.startswith("Jeveration"):
             L.append(f"| {n} | PyTorch, CUDA | {m['load_s']:.0f} s | {m['s_per_forward']:.2f} s (generator only) | | | {m['gpu_gb']:.1f} GB (generator only) | |")
+        elif not m:
+            L.append(f"| {n} | not measured | | | | | | |")
         else:
             g = lambda k, fmt: (fmt.format(m[k]) if k in m else "")  # noqa: E731
-            L.append(f"| {n} | engine, {m.get('backend', '')} | {m['load_s']:.1f} s | {m['s_per_image']:.2f} s per picture | {g('s_per_i2i', '{:.2f} s')} | {g('s_per_dense', '{:.2f} s')} | "
-                     f"{g('gpu_gb', '{:.1f} GB')} | {g('ram_gb', '{:.1f} GB')} |")
-    L += ["", "Teveration's times are complete pictures (backbone, head and decoder). GPU memory is the growth of the card's used memory while the model is "
-          "loaded and has generated, read from nvidia-smi. Dense prediction is three backbone passes (segmentation, depth, normals).", "",
+            gpu = "" if m.get("backend") == "CPU" else g("gpu_gb", "{:.1f} GB")
+            L.append(f"| {n} | engine, {m.get('backend', '')} | {g('load_s', '{:.1f} s')} | {g('s_per_image', '{:.2f} s per picture')} | {g('s_per_i2i', '{:.2f} s')} | {g('s_per_dense', '{:.2f} s')} | "
+                     f"{gpu} | {g('ram_gb', '{:.1f} GB')} |")
+    L += ["", "Teveration's times are complete pictures (backbone, head and decoder), measured in a process without PyTorch (`benchmarks/system.py`). "
+          "GPU memory is the growth of the card's used memory from before loading to after every task has run, read from nvidia-smi. "
+          "Dense prediction is three backbone passes (segmentation, depth, normals). The CPU row used half the logical cores.", "",
           "## Size", "", "| Original stack | GB | | Teveration 1 file | GB |", "|---|---|---|---|---|"]
     a, b = list(z["original"].items()), list(z["files"].items())
     for i in range(max(len(a), len(b))):

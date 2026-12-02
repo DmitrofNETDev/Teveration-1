@@ -33,6 +33,28 @@ dense prediction (13-class segmentation, depth, surface normals). Built without 
 Left of each pair: the original Jeveration. Right: Teveration 1, same prompt, same random state, same sampling draw.
 These are the first 8 of the 32 benchmark pictures, not a selection.
 
+## Download
+
+One command, everything (2.64 GB):
+
+```bash
+hf download DmitrofNET/Teveration-1 --local-dir model
+```
+
+Or click a file to download it directly:
+
+| File | Size |
+|---|---|
+| [backbone.safetensors](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/backbone.safetensors?download=true) | 916 MB |
+| [adapter.safetensors](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/adapter.safetensors?download=true) | 503 MB |
+| [head.safetensors](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/head.safetensors?download=true) | 431 MB |
+| [codec.safetensors](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/codec.safetensors?download=true) | 396 MB |
+| [vision.safetensors](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/vision.safetensors?download=true) | 370 MB |
+
+All five are needed, together with the small `qwen/`, `tatitok/` and `manifest.json` files (the `hf download` command and
+`python -m teveration download` fetch those too). There is one build, so there is no list of quantization variants to
+choose from, and no GGUF: the model is not runnable by llama.cpp, Ollama or LM Studio.
+
 ## Files
 
 | File | Size | Content | Bits per weight |

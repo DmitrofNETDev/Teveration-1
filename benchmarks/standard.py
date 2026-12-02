@@ -794,9 +794,31 @@ def report(a):
     print(text)
 
 
+def sheets(a, per_sheet=10, size=256):
+    """comparison sheets: one column per request, one row per model; the requests are spread evenly over each suite, not chosen"""
+    whos = [w for w in ("original", "small", "balanced", "high") if os.path.isdir(os.path.join(a.out, w))]
+    picks = {s: [r[0] for r in requests(s, a.data)] for s in ("geneval", "hps", "dpg")}
+    picks = {s: v[::max(1, len(v) // per_sheet)][:per_sheet] for s, v in picks.items()}
+    meta = json.load(open(os.path.join(a.data, "coco", "meta.json")))
+    picks["i2i"] = [f"{i:04d}_{t}" for i in range(0, 341, 341 // 3 + 1) for t in I2I_SET] + ["0001_hed"]
+    for s, names in picks.items():
+        rows = whos if s != "i2i" else ["i2i_inputs"] + whos
+        rows = [w for w in rows if all(os.path.exists(os.path.join(a.out, w, s if w != "i2i_inputs" else "", n + ".png")) for n in names)]
+        if not rows:
+            continue
+        sheet = Image.new("RGB", (size * len(names), size * len(rows)), "white")
+        for y, w in enumerate(rows):
+            for x, n in enumerate(names):
+                im = Image.open(os.path.join(a.out, w, s if w != "i2i_inputs" else "", n + ".png")).convert("RGB").resize((size, size), Image.LANCZOS)
+                sheet.paste(im, (x * size, y * size))
+        sheet.save(os.path.join(a.out, f"standard_{s}.jpg"), quality=90)
+        log(f"sheet {s}: rows {rows}, columns {names}")
+    del meta
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["all", "gen", "geneval", "hps", "dpg", "nyu", "i2i", "report"])
+    ap.add_argument("cmd", choices=["all", "gen", "geneval", "hps", "dpg", "nyu", "i2i", "report", "sheets"])
     ap.add_argument("--who", default="balanced", choices=list(NAMES))
     ap.add_argument("--data", default=os.environ.get("TEVERATION_BENCH", "bench"))
     ap.add_argument("--out", default=None, help="default: <data>/out")
@@ -811,6 +833,8 @@ def main():
     os.makedirs(os.path.join(a.out, a.who), exist_ok=True)
     if a.cmd == "report":
         return report(a)
+    if a.cmd == "sheets":
+        return sheets(a)
     suites = a.suites.split(",")
     steps = {"geneval": score_geneval, "hps": score_hps, "dpg": score_dpg, "nyu": nyu, "i2i": i2i}
     if a.cmd == "gen":

@@ -41,8 +41,9 @@ How to read this:
 - The pictures match their prompts as well as the original's do (same CLIP text score). They are not the same
   pictures: compositions and colours shift, as the sheet above shows. Similarity is the CLIP image similarity between
   the two models' pictures for the same request.
-- This is a fidelity check against the original on a small set (32 + 8 pictures, 4 rooms). GenEval, DPG-Bench, HPS and
-  NYUv2 ground-truth scores have not been run.
+- This is a fidelity check against the original on a small set (32 + 8 pictures, 4 rooms). GenEval, DPG-Bench, HPSv2.1 and
+  NYUv2 ground-truth scores are being measured with [`benchmarks/standard.py`](benchmarks/standard.py), for Teveration
+  and for the original in the same harness; the results are not in yet.
 - The three variants differ only in the precision of one file (the low-rank path). Balanced is the default.
 - GPU memory is higher than the file size because the low-rank path is held in half precision on a GPU
   (see [Limits](#limits)); on the CPU everything stays packed as stored.
@@ -225,11 +226,11 @@ python benchmarks/run.py --sources sources --model gguf                     # ne
 - **GPU memory is about 4.7 GB, not 2.8.** On a GPU the engine unpacks the low-rank path to half precision when
   it loads, because the quantized kernels of the CUDA backend did not give repeatable results on these matrices. The
   ternary backbone, head, decoder and vision tower stay packed. On the CPU nothing is unpacked.
-- **Repeat runs on CUDA are not always bit-identical.** The same request repeated is bit-exact; with requests of
-  different lengths in turn, about one run in a thousand differs at rounding level (correlation 0.99999 between the
-  hidden states). The CPU path is bit-exact. Numbers: [`benchmarks/results/RESULTS.md`](benchmarks/results/RESULTS.md).
+- **Repeat runs on CUDA are not always bit-identical.** In 1,000 repeats of one request and 3,000 requests of
+  alternating lengths per variant, between 1 in 1,000 and 1 in 100 runs differed from the first, always at rounding
+  level (correlation 0.99999 or higher between the code logits). The CPU path is bit-exact on 1, 4 and all threads. Numbers: [`benchmarks/results/RESULTS.md`](benchmarks/results/RESULTS.md).
 - **Not the same pictures as the original.** Quality holds on the small benchmark, but outputs drift, and dense maps
-  differ by a few percent. No public benchmark has been run yet.
+  differ by a few percent. The public benchmarks (GenEval, DPG-Bench, HPSv2.1, NYUv2) are running; no result yet.
 - **AMD, Intel and Apple GPUs are built but not measured on hardware.** See [Where it runs](#where-it-runs).
 - **No training was done.** This is the best build that needs none. The trained successor is planned at about 1.5 GB
   ([`docs/roadmap.md`](docs/roadmap.md)).

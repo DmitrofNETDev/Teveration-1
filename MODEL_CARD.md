@@ -147,8 +147,8 @@ Balanced also: load 5 s, image-to-image 0.30 s, dense prediction 0.92 s, process
 text-to-image only needs 4.0 GB of GPU memory. On the CPU alone: 9 s per picture, 4.2 GB of RAM.
 
 The pictures match their prompts as well as the original's do, but they are not the same pictures: compositions and
-colours shift. This is a small-sample fidelity check against the original. GenEval, DPG-Bench, HPS and NYUv2
-ground-truth scores have not been run.
+colours shift. This is a small-sample fidelity check against the original. GenEval, DPG-Bench, HPSv2.1 and NYUv2
+ground-truth scores are being measured for both models in one harness (`benchmarks/standard.py`); results will be added here.
 
 ![Image-to-image: input, original, Teveration 1](images/i2i.jpg)
 
@@ -178,8 +178,10 @@ The full analysis and every measurement:
 
 - GPU memory is about 4.7 GB, more than the files: on a GPU the low-rank path is held in half precision, because the
   quantized kernels of the CUDA backend did not give repeatable results on these matrices. On the CPU nothing is unpacked.
-- On CUDA, about one run in a thousand differs from a repeat of itself at rounding level. The CPU path is bit-exact.
-- Outputs drift from the original's; dense maps differ by a few percent. No public benchmark has been run yet.
+- On CUDA, between 1 in 1,000 and 1 in 100 runs differ from a repeat of themselves, at rounding level (correlation
+  0.99999 or higher). The CPU path is bit-exact.
+- Outputs drift from the original's; dense maps differ by a few percent. The public benchmarks (GenEval, DPG-Bench, HPSv2.1, NYUv2) are
+  running with `benchmarks/standard.py`; no result yet.
 - AMD, Intel and Apple GPUs are built and self-tested in CI but not measured on hardware.
 - No training was done. A distilled successor at about 1.5 GB is planned.
 - Inherits Jeveration's limits: 512 px output, English prompts, 13 indoor classes for segmentation.

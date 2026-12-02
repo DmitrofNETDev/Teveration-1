@@ -18,7 +18,10 @@ are reproduced in THIRD_PARTY_NOTICES.md and must be kept as well.
     (code: https://github.com/Carol-lyh/Jeveration, weights: https://huggingface.co/linlinlinlinsdada/Jeveration)
   - Qwen3.5-4B, Copyright 2026 Alibaba Cloud (https://huggingface.co/Qwen/Qwen3.5-4B)
   - Ternary Bonsai 2 4B, Copyright 2026-present Prism ML, Inc. Created using Bonsai by Prism ML.
-    (https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-mlx-2bit)
+    (https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf)
   - TA-TiTok (1d-tokenizer), Copyright 2024 Bytedance Ltd. and/or its affiliates
     (https://github.com/bytedance/1d-tokenizer)
   - CLIP ViT-L/14-336, OpenAI, in open_clip format (https://huggingface.co/timm/vit_large_patch14_clip_336.openai)
+
+The engine is built on llama.cpp in PrismML's fork (https://github.com/PrismML-Eng/llama.cpp), MIT license,
+Copyright (c) 2023-2026 The ggml authors.

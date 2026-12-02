@@ -58,6 +58,8 @@ def main():
     if os.path.exists(os.path.join(REPO, "MODEL_CARD.md")):
         shutil.copyfile(os.path.join(REPO, "MODEL_CARD.md"), os.path.join(a.out, "README.md"))
     img = os.path.join(REPO, "benchmarks", "results")
+    shutil.copyfile(os.path.join(img, "RESULTS.md"), os.path.join(a.out, "BENCHMARKS.md"))
+    shutil.copyfile(os.path.join(img, "metrics.json"), os.path.join(a.out, "benchmark_metrics.json"))
     os.makedirs(os.path.join(a.out, "images"), exist_ok=True)
     for f in sorted(os.listdir(img)):
         if f.endswith(".jpg"):

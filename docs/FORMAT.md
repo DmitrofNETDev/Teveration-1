@@ -35,6 +35,9 @@ applies LoRA to rotated weights. `U A` is not Jeveration's LoRA. It is the close
 `B A + (Wq - T)`: the original LoRA plus what ternarization removed, weighted by the inputs the matrix sees on calibration
 prompts (`build/refit.py`). When a factor is quantized, `U` is rounded first and `A` is solved again for the rounded `U`.
 
+On a GPU the engine unpacks both factors to half precision when it loads the adapter (`cpp/backbone.cpp` says why); on
+the CPU they are used as stored.
+
 Linear attention stores its 32 value heads grouped by key head in the checkpoint and tiled in GGUF; the rows of `U`
 (`attn_qkv`, `attn_gate`) and the columns of `A` (`ssm_out`) are reordered accordingly (`v_tiled` in `build/gguf_export.py`).
 
@@ -71,5 +74,8 @@ With a picture in the prompt, its visual tokens sit between the chat head and th
 `(s, s + row, s + col)`; the decision tokens continue after the last text position. Dense prediction replaces the 128
 decision tokens by 18 x 24 spatial queries at positions `(last + 1, s + row, s + col)` and runs once per task.
 
-`cpp/` is the complete implementation (about 1,500 lines); `teveration probe` and `probe-vision` compare each stage with
-tensors dumped from the PyTorch model.
+The backbone context is an embeddings context with plain attention: the engine reads the final hidden states, and
+`cpp/patches` removes the vocabulary projection that llama.cpp would otherwise compute for every output token.
+
+`cpp/` is the complete implementation; `teveration probe` and `probe-vision` compare each stage with tensors dumped from
+the PyTorch model, and `teveration selftest` checks one fixed request against `tests/selftest_codes.txt`.

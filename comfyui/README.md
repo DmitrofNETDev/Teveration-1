@@ -22,7 +22,7 @@ cp Teveration-1/teveration/engine.py ComfyUI/custom_nodes/ComfyUI-Teveration/tev
 
 Restart ComfyUI. On first use the loader downloads the model (2.8 GB, to `ComfyUI/models/teveration`) and the engine for
 your machine. No Python packages are needed beyond what ComfyUI has. The model does not run in ComfyUI's PyTorch: it
-runs in the Teveration engine, which keeps the weights packed and uses about 3 GB of GPU memory.
+runs in the Teveration engine, which keeps the weights packed.
 
 `workflow_api.json` in this folder is an example in ComfyUI's API format that uses every node (drop it on the canvas, or
 post it to `/prompt`; it expects the three pictures of `assets/inputs` in `ComfyUI/input` with a `teveration_` prefix).

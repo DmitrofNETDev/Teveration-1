@@ -1,4 +1,4 @@
-# Roadmap: from Teveration 1 (2.6 GB, no training) to about 1.5 GB with training
+# Roadmap: from Teveration 1 (2.8 GB, no training) to about 1.5 GB with training
 
 Teveration 1 is the build that needs no training. This is the plan for the trained successor; none of its training stages has been run. The analysis and measurements behind it are in [analysis.md](analysis.md).
 

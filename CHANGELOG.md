@@ -1,11 +1,15 @@
 # Changelog
 
-## 1.0.0 (2026-12-02)
+## 1.0.0 (2026-12-03)
 
 First release.
 
-- Model: ternary Bonsai 2 4B backbone and token embedding, Jeveration's adapters re-fitted in closed form to the ternary
-  base at rank 512 with 4-bit factors, image head 4-bit, vision tower and decoder 8-bit, CLIP text tower 4-bit. No
-  training. 2.64 GB against 19.1 GB for the original stack.
-- Pack format (`docs/FORMAT.md`) with a reference codec, a runtime for text-to-image, image-to-image and dense prediction,
-  a command line, the build scripts, the evaluation harness, tests and benchmarks.
+- **Model.** Four GGUF files: the ternary Bonsai 2 4B backbone with Qwen3.5-4B's own small tensors (0.95 GB), the
+  re-fitted rank-512 low-rank path as a llama.cpp LoRA adapter in three precisions (0.55, 0.75 and 1.04 GB), the image
+  file with head, dense heads, decoder and CLIP text tower (0.72 GB), and the vision tower (0.37 GB). 2.59 to 3.08 GB
+  against 19.1 GB for the original stack. No training.
+- **Engine.** A C++ runtime (`cpp/`) on the PrismML fork of llama.cpp that keeps the weights packed at run time: command
+  line, C library, HTTP server with the OpenAI images API. Backends: CUDA, Vulkan, Metal, CPU.
+- **Bindings.** Python (`teveration`), a `diffusers` pipeline, a `transformers` model class, ComfyUI nodes.
+- **Tools.** Export scripts that rebuild every file from the public sources, tests, the benchmark harness and its
+  results, CI that builds the engine for Windows, Linux and macOS and runs its self-test.

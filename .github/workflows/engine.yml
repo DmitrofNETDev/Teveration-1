@@ -13,6 +13,8 @@ permissions:
 env:
   LLAMA_REPO: https://github.com/PrismML-Eng/llama.cpp
   LLAMA_COMMIT: 43f31f400c66dd44ce52a044119db77c271fed06     # the fork commit the release was built and measured with
+  CUDA_ARCHS: "75;80;86;89;90;120"
+  VULKAN_VERSION: 1.4.313.2
 
 jobs:
   build:
@@ -22,14 +24,21 @@ jobs:
         include:
           - {name: win-x64-cpu,     os: windows-2022,  flags: ""}
           - {name: win-x64-vulkan,  os: windows-2022,  flags: "-DGGML_VULKAN=ON"}
-          - {name: win-x64-cuda,    os: windows-2022,  flags: "-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75;80;86;89;90;120"}
+          - {name: win-x64-cuda,    os: windows-2022,  flags: "-DGGML_CUDA=ON"}
           - {name: linux-x64-cpu,    os: ubuntu-22.04, flags: ""}
           - {name: linux-x64-vulkan, os: ubuntu-22.04, flags: "-DGGML_VULKAN=ON"}
-          - {name: linux-x64-cuda,   os: ubuntu-22.04, flags: "-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75;80;86;89;90;120"}
+          - {name: linux-x64-cuda,   os: ubuntu-22.04, flags: "-DGGML_CUDA=ON", container: "nvidia/cuda:12.6.3-devel-ubuntu22.04"}
           - {name: macos-arm64-metal, os: macos-14,    flags: "-DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON"}
     runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
     name: ${{ matrix.name }}
+    timeout-minutes: 150
     steps:
+      - name: Tools in the CUDA container
+        if: matrix.container
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y git cmake ninja-build zip curl ca-certificates
       - uses: actions/checkout@v4
       - name: Fetch the llama.cpp fork
         shell: bash
@@ -38,21 +47,23 @@ jobs:
           git remote add origin "$LLAMA_REPO"
           git fetch --depth 1 origin "$LLAMA_COMMIT"
           git checkout FETCH_HEAD
-      - name: CUDA toolkit
-        if: contains(matrix.name, 'cuda')
+      - name: CUDA toolkit (Windows)
+        if: matrix.name == 'win-x64-cuda'
         uses: Jimver/cuda-toolkit@v0.2.24
         with:
-          cuda: "12.9.0"
+          cuda: "12.6.2"
           method: network
-          sub-packages: ${{ runner.os == 'Windows' && '["nvcc", "cudart", "cublas", "cublas_dev", "visual_studio_integration"]' || '["nvcc", "cudart", "cudart-dev", "cublas", "cublas-dev"]' }}
+          sub-packages: '["nvcc", "cudart", "cublas", "cublas_dev", "visual_studio_integration"]'
       - name: Vulkan SDK (Windows)
-        if: contains(matrix.name, 'vulkan') && runner.os == 'Windows'
-        uses: humbletim/install-vulkan-sdk@v1.2
-        with:
-          version: 1.4.309.0
-          cache: true
+        if: matrix.name == 'win-x64-vulkan'
+        shell: pwsh
+        run: |
+          curl.exe -o $env:RUNNER_TEMP/VulkanSDK-Installer.exe -L "https://sdk.lunarg.com/sdk/download/${env:VULKAN_VERSION}/windows/vulkansdk-windows-X64-${env:VULKAN_VERSION}.exe"
+          & "$env:RUNNER_TEMP\VulkanSDK-Installer.exe" --accept-licenses --default-answer --confirm-command install
+          Add-Content $env:GITHUB_ENV "VULKAN_SDK=C:\VulkanSDK\${env:VULKAN_VERSION}"
+          Add-Content $env:GITHUB_PATH "C:\VulkanSDK\${env:VULKAN_VERSION}\bin"
       - name: Vulkan SDK (Linux)
-        if: contains(matrix.name, 'vulkan') && runner.os == 'Linux'
+        if: matrix.name == 'linux-x64-vulkan'
         run: |
           wget -qO- https://packages.lunarg.com/lunarg-signing-key-pub.asc | sudo tee /etc/apt/trusted.gpg.d/lunarg.asc
           sudo wget -qO /etc/apt/sources.list.d/lunarg-vulkan-jammy.list https://packages.lunarg.com/vulkan/lunarg-vulkan-jammy.list
@@ -60,25 +71,33 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
       - name: Ninja (Linux, macOS)
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && !matrix.container
+        shell: bash
         run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y ninja-build; else brew install ninja; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update && sudo apt-get install -y ninja-build; else brew install ninja; fi
       - name: Configure
         shell: bash
-        run: cmake -S cpp -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLLAMA_DIR="$PWD/llama.cpp" -DGGML_NATIVE=OFF ${{ matrix.flags }}
+        run: |
+          EXTRA=()
+          case "${{ matrix.name }}" in *cuda*) EXTRA+=("-DCMAKE_CUDA_ARCHITECTURES=$CUDA_ARCHS");; esac
+          cmake -S cpp -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLLAMA_DIR="$PWD/llama.cpp" -DGGML_NATIVE=OFF ${{ matrix.flags }} "${EXTRA[@]}" \
+            || { echo '```' >> "$GITHUB_STEP_SUMMARY"; tail -60 build/CMakeFiles/CMakeError.log build/CMakeFiles/CMakeConfigureLog.yaml 2>/dev/null | tail -80 >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"; exit 1; }
       - name: Build
         shell: bash
-        run: cmake --build build --target teveration teveration_shared
+        run: |
+          cmake --build build --target teveration teveration_shared > build.log 2>&1 \
+            || { echo '```' >> "$GITHUB_STEP_SUMMARY"; grep -n -B2 -A6 "error\|FAILED" build.log | head -120 >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"; tail -40 build.log; exit 1; }
+          tail -3 build.log
       - name: Package
         shell: bash
         run: |
           mkdir dist
-          cp build/teveration* build/libteveration* dist/ 2>/dev/null || true
-          rm -f dist/*.lib dist/*.exp dist/*.pdb dist/*.ilk
+          cp build/teveration build/teveration.exe build/libteveration.dll build/libteveration.so build/libteveration.dylib dist/ 2>/dev/null || true
           cp LICENSE NOTICE THIRD_PARTY_NOTICES.md cpp/teveration.h dist/
           ls -la dist
           VERSION="${GITHUB_REF_NAME#v}"; [ "${GITHUB_REF_TYPE}" = "tag" ] || VERSION="dev"
-          cd dist && 7z a -tzip "../teveration-${VERSION}-${{ matrix.name }}.zip" . >/dev/null
+          cd dist
+          if command -v 7z >/dev/null; then 7z a -tzip "../teveration-${VERSION}-${{ matrix.name }}.zip" . >/dev/null; else zip -q -r "../teveration-${VERSION}-${{ matrix.name }}.zip" .; fi
       - name: CUDA runtime (Windows)
         if: matrix.name == 'win-x64-cuda'
         shell: bash

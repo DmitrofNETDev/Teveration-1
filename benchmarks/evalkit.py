@@ -8,8 +8,9 @@
     metrics = ev.score({"original": R, "Teveration 1": T})        # the first entry is the reference
     ev.grids({"original": R, "Teveration 1": T}, "out")
 
-A "lab" is anything with .model (a jeveration.model.Jeveration), .dev, .sptok and .logits(prompts, seeds): the release's
-teveration.runtime.Generator, or the original model as loaded by research/jevlab.py.
+A "lab" is a PyTorch model state with .model (a jeveration.model.Jeveration), .dev, .sptok and .logits(prompts, seeds):
+the original model as loaded by research/jevlab.py. Results of the GGUF engine are put in the same dictionaries by
+benchmarks/run.py (it feeds the engine the same random states and applies the same `draw`).
 
 Both models get the same random state per request and the codes are drawn with one fixed uniform number per position, so
 two models differ only where their code distributions differ. Features: text-to-image (16 prompts x seeds),
@@ -18,13 +19,14 @@ surface normals).
 """
 import json
 import os
+import sys
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image, ImageDraw
 
-from . import runtime  # noqa: F401  (puts the vendored jeveration package on the path)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "third_party", "Jeveration"))
 
 PROMPTS = [
     "An oil painting of sunflowers in a blue ceramic vase, thick brush strokes.",
@@ -130,7 +132,7 @@ class FullEval:
     # ---- rendering -----------------------------------------------------------------------------------------------------------
     @torch.no_grad()
     def render(self, codec, r):
-        """codes -> pictures with the given decoders (jeveration.tokenizer.ImageCodec or teveration.runtime.build_codec)"""
+        """codes -> pictures with the original decoders (jeveration.tokenizer.ImageCodec)"""
         from jeveration.images import to_uint8
         from jeveration.pipeline import i2i_texts
         if "t2i_codes" in r:

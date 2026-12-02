@@ -1,0 +1,97 @@
+name: engine
+# Builds the Teveration engine (cpp/) for every platform and backend. On a tag v* the archives are attached to the release.
+on:
+  push:
+    tags: ["v*"]
+    branches: ["**"]
+    paths: ["cpp/**", ".github/workflows/engine.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  LLAMA_REPO: https://github.com/PrismML-Eng/llama.cpp
+  LLAMA_COMMIT: 43f31f400c66dd44ce52a044119db77c271fed06     # the fork commit the release was built and measured with
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: win-x64-cpu,     os: windows-2022,  flags: ""}
+          - {name: win-x64-vulkan,  os: windows-2022,  flags: "-DGGML_VULKAN=ON"}
+          - {name: win-x64-cuda,    os: windows-2022,  flags: "-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75;80;86;89;90;120"}
+          - {name: linux-x64-cpu,    os: ubuntu-22.04, flags: ""}
+          - {name: linux-x64-vulkan, os: ubuntu-22.04, flags: "-DGGML_VULKAN=ON"}
+          - {name: linux-x64-cuda,   os: ubuntu-22.04, flags: "-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75;80;86;89;90;120"}
+          - {name: macos-arm64-metal, os: macos-14,    flags: "-DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON"}
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the llama.cpp fork
+        shell: bash
+        run: |
+          git init llama.cpp && cd llama.cpp
+          git remote add origin "$LLAMA_REPO"
+          git fetch --depth 1 origin "$LLAMA_COMMIT"
+          git checkout FETCH_HEAD
+      - name: CUDA toolkit
+        if: contains(matrix.name, 'cuda')
+        uses: Jimver/cuda-toolkit@v0.2.24
+        with:
+          cuda: "12.9.0"
+          method: network
+          sub-packages: ${{ runner.os == 'Windows' && '["nvcc", "cudart", "cublas", "cublas_dev", "visual_studio_integration"]' || '["nvcc", "cudart", "cudart-dev", "cublas", "cublas-dev"]' }}
+      - name: Vulkan SDK (Windows)
+        if: contains(matrix.name, 'vulkan') && runner.os == 'Windows'
+        uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+      - name: Vulkan SDK (Linux)
+        if: contains(matrix.name, 'vulkan') && runner.os == 'Linux'
+        run: |
+          wget -qO- https://packages.lunarg.com/lunarg-signing-key-pub.asc | sudo tee /etc/apt/trusted.gpg.d/lunarg.asc
+          sudo wget -qO /etc/apt/sources.list.d/lunarg-vulkan-jammy.list https://packages.lunarg.com/vulkan/lunarg-vulkan-jammy.list
+          sudo apt-get update && sudo apt-get install -y vulkan-sdk
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Ninja (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y ninja-build; else brew install ninja; fi
+      - name: Configure
+        shell: bash
+        run: cmake -S cpp -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLLAMA_DIR="$PWD/llama.cpp" -DGGML_NATIVE=OFF ${{ matrix.flags }}
+      - name: Build
+        shell: bash
+        run: cmake --build build --target teveration teveration_shared
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          cp build/teveration* build/libteveration* dist/ 2>/dev/null || true
+          rm -f dist/*.lib dist/*.exp dist/*.pdb dist/*.ilk
+          cp LICENSE NOTICE THIRD_PARTY_NOTICES.md cpp/teveration.h dist/
+          ls -la dist
+          VERSION="${GITHUB_REF_NAME#v}"; [ "${GITHUB_REF_TYPE}" = "tag" ] || VERSION="dev"
+          cd dist && 7z a -tzip "../teveration-${VERSION}-${{ matrix.name }}.zip" . >/dev/null
+      - name: CUDA runtime (Windows)
+        if: matrix.name == 'win-x64-cuda'
+        shell: bash
+        run: |
+          mkdir cudart
+          cp "$CUDA_PATH"/bin/cudart64_*.dll "$CUDA_PATH"/bin/cublas64_*.dll "$CUDA_PATH"/bin/cublasLt64_*.dll cudart/
+          cd cudart && 7z a -tzip ../cudart-win-x64-cuda12.zip . >/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: "*.zip"
+      - name: Attach to the release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: "*.zip"

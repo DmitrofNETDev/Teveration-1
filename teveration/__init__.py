@@ -1,4 +1,2 @@
-"""Teveration 1: a ternary-backbone build of the Jeveration image model."""
-__version__ = "1.0.0"
-
-from .runtime import Teveration  # noqa: E402,F401
+"""Teveration 1: the Jeveration image model as GGUF, with a ternary backbone, in under 3 GB."""
+from .engine import ADAPTERS, GGUF, I2I_TASKS, NYU13, VERSION as __version__, Teveration  # noqa: F401

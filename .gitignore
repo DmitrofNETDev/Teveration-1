@@ -3,12 +3,14 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.egg-info/
-build/lib/
 dist/
-# the five packs live on Hugging Face and on the weights branch (python -m teveration download), not on main
-model/*.safetensors
-model/*.part
-# source models and work files of a build
+# GGUF files, engine builds and work folders are not part of the source tree
+*.gguf
+gguf/
+hf_repo/
 sources/
 out/
+integration_out/
+/build-*/
+teveration/bin/
 benchmarks/results/raw.pt

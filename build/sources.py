@@ -71,3 +71,14 @@ class BonsaiSource:
         scale = torch.from_numpy(np.array(self.st[mod + ".scales"], dtype=np.float32))
         signs = torch.from_numpy(np.array(self.st[mod + ".signs"], dtype=np.float32))
         return codes, scale, signs
+
+    def dense(self, mod, dev="cpu", block=512, group=128):
+        """the effective weight in the original basis, float32 [rows, cols]:  ((trit * scale) @ H_block) * signs"""
+        codes, scale, signs = self.ternary(mod, dev)
+        rows = codes.shape[0]
+        h = torch.ones(1, 1)
+        while h.shape[0] < block:
+            h = torch.cat([torch.cat([h, h], 1), torch.cat([h, -h], 1)], 0)
+        h = (h / block ** 0.5).to(dev)
+        q = (codes.float() - 1).view(rows, -1, group) * scale.to(dev).unsqueeze(-1)
+        return (q.view(rows, -1, block) @ h).reshape(rows, -1) * signs.to(dev)

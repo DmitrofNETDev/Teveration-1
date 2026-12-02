@@ -1,12 +1,12 @@
 name: tests
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
 permissions:
   contents: read
 jobs:
-  codec:
+  python:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,8 +15,8 @@ jobs:
           python-version: "3.12"
       - name: Install (CPU)
         run: |
-          pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
-          pip install -e .[dev]
-      # the pack format and the manifest; the generation tests need the model files and a GPU and skip themselves here
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e . pytest gguf
+      # the export helpers; the engine tests need the GGUF files and skip themselves here (engine.yml runs them)
       - name: Test
         run: pytest -q

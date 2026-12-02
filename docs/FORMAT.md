@@ -1,60 +1,75 @@
-# The Teveration 1 file format
+# The Teveration 1 files
 
-A model folder holds five packs, the tokenizer and configuration files of the public models, and a manifest:
+Teveration 1 is four GGUF files: three that every task needs and one more for the tasks that read a picture.
 
-```
-model/
-  backbone.safetensors   ternary matrices + ternary token embedding + Qwen's small full-precision tensors
-  adapter.safetensors    the low-rank path of every ternary matrix: U and A, 4-bit
-  head.safetensors       image head, decision-token inputs, dense heads, code statistics
-  vision.safetensors     vision tower (image-to-image and dense prediction)
-  codec.safetensors      512-px decoder, CLIP text tower, codebook
-  qwen/                  tokenizer and model configuration of Qwen3.5-4B (unchanged)
-  tatitok/config.json    decoder configuration of TA-TiTok VQ-128 (unchanged)
-  manifest.json          size and SHA-256 of every file
-```
-
-## A pack
-
-A pack is an ordinary [safetensors](https://github.com/huggingface/safetensors) file, so it is memory-mappable and holds
-no code. Each logical tensor `name` is stored as up to three arrays, `name::codes`, `name::scale`, `name::signs`. The
-file's metadata has three string fields: `teveration` (format version, `"1"`), `table` (JSON: `{name: entry}`) and `info`
-(JSON: where the pack's content comes from). An entry is `{"enc", "shape", "group", "block"}`.
-
-| `enc` | Arrays | Decoded value | Bits per weight |
+| File | Size | Loaded by | Content |
 |---|---|---|---|
-| `f16` | `codes` float16 | the tensor | 16 |
-| `raw` | `codes` any dtype | the tensor | as stored |
-| `u8` | `codes` int8 `[rows, cols']`, `scale` float16 `[rows, cols'/group]` | `codes * scale` | 8.13 |
-| `u4` | `codes` uint8, two 4-bit values per byte (value + 8, low nibble first), `scale` | `codes * scale`, levels -7..7 | 4.13 |
-| `u8r`, `u4r` | as above + `signs`, one bit per input column | `((codes * scale) @ H_b) * signs` | + 0 |
-| `t` | `codes` uint8, five trits per byte in base 3 (trit + 1, least significant first), `scale`, `signs` | `(((trit) * scale) @ H_b) * signs`, trit in {-1, 0, 1} | 1.73 |
+| `Teveration-1-backbone-PTQ1_0.gguf` | 0.95 GB | llama.cpp (PrismML fork), architecture `qwen35` | the language model: 200 ternary matrices and the ternary token embedding (type `PTQ1_0`, 1.75 bits per weight) and 225 small full-precision tensors |
+| `Teveration-1-adapter-*.gguf` | 0.55 / 0.75 / 1.04 GB | llama.cpp, as a LoRA adapter | the low-rank path of the 200 matrices, rank 512. Three precisions: `Q4_0` (small), `Q6_mix` (balanced: `A` in Q8_0, `U` in Q4_0), `Q8_0` (high) |
+| `Teveration-1-image-Q4_0.gguf` | 0.72 GB | the Teveration engine (ggml), architecture `teveration` | decision-token inputs, image head, dense heads, 512-px decoder, CLIP text tower and its tokenizer, codebook, prompt templates |
+| `Teveration-1-mmproj-Q8_0.gguf` | 0.37 GB | llama.cpp's multimodal library | the Qwen3.5 vision tower (image-to-image and dense prediction only) |
 
-- A tensor is viewed as `[rows, cols]` (first axis, everything else flattened). `cols'` is `cols` padded to a multiple of
-  `group` (128). There is one float16 scale per group of 128 consecutive weights of a row.
-- `H_b` is the orthonormal Walsh-Hadamard matrix of size `block` (512 wherever the row length allows), applied to each
-  block of a row. `signs` is a fixed plus/minus one pattern per input column. Rotating before rounding spreads outliers
-  over a block, which is what makes 4-bit and ternary rounding of these matrices workable.
-- `t` is the layout of PrismML's ternary Bonsai models: a linear layer is `y = Wq FWHT_512(x * signs) / sqrt(512)` with
-  `Wq = trit * scale`. Teveration stores the same trits, scales and signs, with the 2-bit codes of the MLX pack repacked
-  to base 3 (5 trits in 8 bits, 1.6 bits per weight; the theoretical minimum is 1.585).
+A complete model is the backbone, the image file, one adapter and (optionally) the mmproj: 2.59, 2.79 or 3.08 GB.
 
-`teveration/codec.py` is the complete reference implementation (about 200 lines); `python -m teveration info` prints what
-each pack holds.
+## Backbone
 
-## How the language model is assembled
+PrismML's `Ternary-Bonsai-2-4B-PTQ1_0.gguf` with one change: its 225 full-precision tensors (RMSNorm gains and the state
+path of the linear-attention layers: `ssm_a`, `ssm_dt.bias`, `ssm_alpha`, `ssm_beta`, `ssm_conv1d`, `ssm_norm`) are replaced
+by the original Qwen3.5-4B ones. Jeveration's adapters were trained against the original values, and measured, Bonsai's
+retrained versions cost quality. The 201 ternary tensors are copied bit for bit, with the `prism.hadamard.*` metadata that
+tells the runtime to rotate each layer's input (blockwise Walsh-Hadamard, block 512, with a fixed sign pattern).
 
-For each of the 200 adapted matrices (10 kinds, 32 layers; `layers.<L>.<kind>.weight`):
+`PTQ1_0` is a tensor type of the PrismML fork: stock llama.cpp, Ollama and LM Studio cannot load it.
+
+## Adapter
+
+A standard llama.cpp LoRA adapter (`general.type = adapter`, `adapter.type = lora`, `adapter.lora.alpha = 512`, so the
+scale is 1). For every adapted matrix `W` of the backbone, named as in the backbone file:
 
 ```
-W = decode(backbone, name)                       # the ternary base T, back in the original basis
-  + decode(adapter, stem + ".U") @ decode(adapter, stem + ".A")      # rank 512
+<name>.lora_a   A  [rank, in]      <name>.lora_b   U  [out, rank]        y = T x~ + U (A x)
 ```
 
-`W` is then cast to bfloat16 and placed in the standard `transformers` Qwen3.5 module. Every other tensor of the language
-model (normalization gains, the gate and state parameters of the linear-attention layers, the 1-d convolutions) is Qwen's
-own, in half precision. The token embedding is ternary and has no low-rank path.
+`T x~` is the ternary matrix on the rotated input; the low-rank path reads the unrotated input, which is how the fork
+applies LoRA to rotated weights. `U A` is not Jeveration's LoRA. It is the closed-form best rank-512 fit of
+`B A + (Wq - T)`: the original LoRA plus what ternarization removed, weighted by the inputs the matrix sees on calibration
+prompts (`build/refit.py`). When a factor is quantized, `U` is rounded first and `A` is solved again for the rounded `U`.
 
-The run-time network is therefore the original dense network with different weight values: the format changes the
-download and the disk footprint, not the arithmetic. A run time that keeps the ternary and low-rank structure (and with
-it the memory saving) is future work.
+Linear attention stores its 32 value heads grouped by key head in the checkpoint and tiled in GGUF; the rows of `U`
+(`attn_qkv`, `attn_gate`) and the columns of `A` (`ssm_out`) are reordered accordingly (`v_tiled` in `build/gguf_export.py`).
+
+## Image file
+
+Tensor names are the PyTorch names of the Jeveration checkpoint (`head.*`, `code_head.*`, `code_wide.*`, `dense_*`),
+`decoder.*` for the 512-px source decoder (it also serves text-to-image) and `clip.*` for the CLIP text tower. Matrices of
+the image head blocks and of CLIP are `Q4_0`, the other large matrices `Q8_0`, everything else `F32`.
+
+Folded at export, because they are constants of the released checkpoint:
+
+- The masked share `t` of the random state takes 129 values (`k / 128`). Everything that depends only on `t` is a table
+  over `k`: `gen.tc` (the vector added to every decision token) and `head.ada`, `head.ada_f` (the adaLN shifts, scales and
+  gates of the image head). The time MLPs, the condition MLP and the adaLN linears are not stored.
+- `gen.codebook_std`: the standardized codebook the random state is drawn from.
+- 1 x 1 convolutions are stored as linears.
+
+Metadata (`teveration.*`, `clip.*`): the sizes, the chat-template pieces as token ids (`teveration.t2i.head/tail`,
+`teveration.src.head/mid/tail`), the instruction of every image-to-image and dense task, the decoder's task ids, the 13
+class names, and CLIP's BPE vocabulary and merges.
+
+## One forward pass
+
+```
+prompt -> tokens ------------------------------.
+random state (128 x 64) -> decision inputs -----+-> backbone: prefix causal, then the 128 decision tokens in one batch
+                                                |   without the causal mask (they see the prefix and each other)
+                                                v
+        final hidden states -> image head -> logits [128, 8192] -> one code per position
+        codes + CLIP text features (+ source picture) -> decoder -> 512 x 512 picture
+```
+
+With a picture in the prompt, its visual tokens sit between the chat head and the instruction, with rotary positions
+`(s, s + row, s + col)`; the decision tokens continue after the last text position. Dense prediction replaces the 128
+decision tokens by 18 x 24 spatial queries at positions `(last + 1, s + row, s + col)` and runs once per task.
+
+`cpp/` is the complete implementation (about 1,500 lines); `teveration probe` and `probe-vision` compare each stage with
+tensors dumped from the PyTorch model.

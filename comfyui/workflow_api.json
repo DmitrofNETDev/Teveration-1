@@ -1,0 +1,16 @@
+{
+  "1": {"class_type": "TeverationLoader", "inputs": {"device": "auto", "vision": true}},
+  "2": {"class_type": "TeverationTextToImage", "inputs": {"model": ["1", 0], "prompt": "A lighthouse on a rocky cliff under a stormy sky.", "seed": 0, "batch_size": 2}},
+  "3": {"class_type": "SaveImage", "inputs": {"images": ["2", 0], "filename_prefix": "teveration_t2i"}},
+  "4": {"class_type": "LoadImage", "inputs": {"image": "teveration_gray_burger.jpg"}},
+  "5": {"class_type": "TeverationImageToImage", "inputs": {"model": ["1", 0], "image": ["4", 0], "task": "colorize", "seed": 0, "caption": ""}},
+  "6": {"class_type": "SaveImage", "inputs": {"images": ["5", 0], "filename_prefix": "teveration_colorize"}},
+  "7": {"class_type": "LoadImage", "inputs": {"image": "teveration_photo_pine.jpg"}},
+  "8": {"class_type": "TeverationImageToImage", "inputs": {"model": ["1", 0], "image": ["7", 0], "task": "ghibli", "seed": 0, "caption": ""}},
+  "9": {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "teveration_ghibli"}},
+  "10": {"class_type": "LoadImage", "inputs": {"image": "teveration_room_1.png"}},
+  "11": {"class_type": "TeverationDense", "inputs": {"model": ["1", 0], "image": ["10", 0]}},
+  "12": {"class_type": "SaveImage", "inputs": {"images": ["11", 0], "filename_prefix": "teveration_seg"}},
+  "13": {"class_type": "SaveImage", "inputs": {"images": ["11", 1], "filename_prefix": "teveration_depth"}},
+  "14": {"class_type": "SaveImage", "inputs": {"images": ["11", 2], "filename_prefix": "teveration_normals"}}
+}

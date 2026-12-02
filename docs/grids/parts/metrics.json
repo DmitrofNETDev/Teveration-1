@@ -1,0 +1,743 @@
+{
+ "reference": {
+  "t2i_clip_text": 0.32301065325737,
+  "t2i_clip_to_ref": 1.0,
+  "t2i_clip_to_ref_min": 0.9999998807907104,
+  "t2i_psnr_to_ref": 138.13080360867912,
+  "t2i_code_kl": 0.0,
+  "t2i_same_codes": 1.0,
+  "i2i_clip_to_ref": 1.0,
+  "i2i_clip_to_ref_min": 0.9999998807907104,
+  "i2i_psnr_to_ref": 138.13080360867912,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    1.0,
+    138.1
+   ],
+   "hed:hed_tulips": [
+    1.0,
+    138.1
+   ],
+   "depth:depth_pancakes": [
+    1.0,
+    138.1
+   ],
+   "colorize:gray_burger": [
+    1.0,
+    138.1
+   ],
+   "colorize:gray_pancakes": [
+    1.0,
+    138.1
+   ],
+   "anime:photo_boathouse": [
+    1.0,
+    138.1
+   ],
+   "ghibli:photo_pine": [
+    1.0,
+    138.1
+   ],
+   "watercolor:photo_snowcabin": [
+    1.0,
+    138.1
+   ]
+  },
+  "i2i_code_kl": 0.0,
+  "i2i_same_codes": 1.0,
+  "seg_agreement": 1.0,
+  "depth_rel_diff": 0.0,
+  "normal_angle_deg": 0.007803942426107824
+ },
+ "merged backbone rounded to ternary": {
+  "t2i_clip_text": 0.2042383849620819,
+  "t2i_clip_to_ref": 0.6425415873527527,
+  "t2i_clip_to_ref_min": 0.5493643283843994,
+  "t2i_psnr_to_ref": 9.873516435979134,
+  "t2i_code_kl": 4.331582497875381,
+  "t2i_same_codes": 0.00244140625,
+  "i2i_clip_to_ref": 0.8082197904586792,
+  "i2i_clip_to_ref_min": 0.6962482333183289,
+  "i2i_psnr_to_ref": 12.97294031294211,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.76,
+    11.0
+   ],
+   "hed:hed_tulips": [
+    0.773,
+    12.1
+   ],
+   "depth:depth_pancakes": [
+    0.696,
+    10.6
+   ],
+   "colorize:gray_burger": [
+    0.804,
+    17.0
+   ],
+   "colorize:gray_pancakes": [
+    0.892,
+    18.8
+   ],
+   "anime:photo_boathouse": [
+    0.818,
+    8.7
+   ],
+   "ghibli:photo_pine": [
+    0.828,
+    11.2
+   ],
+   "watercolor:photo_snowcabin": [
+    0.896,
+    14.4
+   ]
+  },
+  "i2i_code_kl": 6.875342477856812,
+  "i2i_same_codes": 0.0,
+  "seg_agreement": 0.5174040570855141,
+  "depth_rel_diff": 0.10873852297663689,
+  "normal_angle_deg": 28.78423833847046
+ },
+ "merged backbone rounded to 4-bit": {
+  "t2i_clip_text": 0.3191378712654114,
+  "t2i_clip_to_ref": 0.9626583456993103,
+  "t2i_clip_to_ref_min": 0.8828879594802856,
+  "t2i_psnr_to_ref": 16.40337003414814,
+  "t2i_code_kl": 0.4344690214544083,
+  "t2i_same_codes": 0.2470703125,
+  "i2i_clip_to_ref": 0.972251296043396,
+  "i2i_clip_to_ref_min": 0.9492297172546387,
+  "i2i_psnr_to_ref": 19.650173295751653,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.971,
+    17.9
+   ],
+   "hed:hed_tulips": [
+    0.989,
+    21.0
+   ],
+   "depth:depth_pancakes": [
+    0.985,
+    16.8
+   ],
+   "colorize:gray_burger": [
+    0.949,
+    24.0
+   ],
+   "colorize:gray_pancakes": [
+    0.985,
+    25.3
+   ],
+   "anime:photo_boathouse": [
+    0.957,
+    18.1
+   ],
+   "ghibli:photo_pine": [
+    0.963,
+    16.6
+   ],
+   "watercolor:photo_snowcabin": [
+    0.978,
+    17.6
+   ]
+  },
+  "i2i_code_kl": 1.6690277263717102,
+  "i2i_same_codes": 0.306640625,
+  "seg_agreement": 0.9735536873340607,
+  "depth_rel_diff": 0.02210669405758381,
+  "normal_angle_deg": 5.907983899116516
+ },
+ "LoRA factors rounded to ternary": {
+  "t2i_clip_text": 0.2576509714126587,
+  "t2i_clip_to_ref": 0.7434183359146118,
+  "t2i_clip_to_ref_min": 0.5952588319778442,
+  "t2i_psnr_to_ref": 10.531622763563519,
+  "t2i_code_kl": 3.5698980961653453,
+  "t2i_same_codes": 0.0048828125,
+  "i2i_clip_to_ref": 0.8707476854324341,
+  "i2i_clip_to_ref_min": 0.7760610580444336,
+  "i2i_psnr_to_ref": 14.038738304314556,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.776,
+    10.8
+   ],
+   "hed:hed_tulips": [
+    0.935,
+    12.2
+   ],
+   "depth:depth_pancakes": [
+    0.828,
+    7.5
+   ],
+   "colorize:gray_burger": [
+    0.81,
+    21.0
+   ],
+   "colorize:gray_pancakes": [
+    0.924,
+    19.4
+   ],
+   "anime:photo_boathouse": [
+    0.9,
+    12.9
+   ],
+   "ghibli:photo_pine": [
+    0.889,
+    14.7
+   ],
+   "watercolor:photo_snowcabin": [
+    0.904,
+    13.9
+   ]
+  },
+  "i2i_code_kl": 5.593733896073955,
+  "i2i_same_codes": 0.0009765625,
+  "seg_agreement": 0.7001184523105621,
+  "depth_rel_diff": 0.14224597997963428,
+  "normal_angle_deg": 25.90301513671875
+ },
+ "LoRA factors rounded to 4-bit": {
+  "t2i_clip_text": 0.3184581398963928,
+  "t2i_clip_to_ref": 0.9667794704437256,
+  "t2i_clip_to_ref_min": 0.9149702787399292,
+  "t2i_psnr_to_ref": 16.46701361107968,
+  "t2i_code_kl": 0.41933824373115336,
+  "t2i_same_codes": 0.2451171875,
+  "i2i_clip_to_ref": 0.9742531776428223,
+  "i2i_clip_to_ref_min": 0.9342695474624634,
+  "i2i_psnr_to_ref": 20.632706696476177,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.983,
+    19.0
+   ],
+   "hed:hed_tulips": [
+    0.982,
+    23.0
+   ],
+   "depth:depth_pancakes": [
+    0.986,
+    16.4
+   ],
+   "colorize:gray_burger": [
+    0.969,
+    25.9
+   ],
+   "colorize:gray_pancakes": [
+    0.989,
+    28.2
+   ],
+   "anime:photo_boathouse": [
+    0.934,
+    18.3
+   ],
+   "ghibli:photo_pine": [
+    0.979,
+    17.0
+   ],
+   "watercolor:photo_snowcabin": [
+    0.971,
+    17.3
+   ]
+  },
+  "i2i_code_kl": 1.7845792279142896,
+  "i2i_same_codes": 0.294921875,
+  "seg_agreement": 0.9616495668888092,
+  "depth_rel_diff": 0.02365430584177375,
+  "normal_angle_deg": 6.018632769584656
+ },
+ "LoRA cut to rank 128": {
+  "t2i_clip_text": 0.3170276880264282,
+  "t2i_clip_to_ref": 0.9244275093078613,
+  "t2i_clip_to_ref_min": 0.768748939037323,
+  "t2i_psnr_to_ref": 13.58850942765062,
+  "t2i_code_kl": 2.7120412396764344,
+  "t2i_same_codes": 0.0625,
+  "i2i_clip_to_ref": 0.9541952013969421,
+  "i2i_clip_to_ref_min": 0.8985881805419922,
+  "i2i_psnr_to_ref": 16.970283293934266,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.956,
+    16.0
+   ],
+   "hed:hed_tulips": [
+    0.976,
+    17.3
+   ],
+   "depth:depth_pancakes": [
+    0.971,
+    13.3
+   ],
+   "colorize:gray_burger": [
+    0.899,
+    22.6
+   ],
+   "colorize:gray_pancakes": [
+    0.982,
+    22.3
+   ],
+   "anime:photo_boathouse": [
+    0.943,
+    14.6
+   ],
+   "ghibli:photo_pine": [
+    0.939,
+    14.4
+   ],
+   "watercolor:photo_snowcabin": [
+    0.968,
+    15.2
+   ]
+  },
+  "i2i_code_kl": 6.8412878513182385,
+  "i2i_same_codes": 0.0712890625,
+  "seg_agreement": 0.9281051158905029,
+  "depth_rel_diff": 0.039061603136360645,
+  "normal_angle_deg": 12.759594678878784
+ },
+ "image head rounded to ternary": {
+  "t2i_clip_text": 0.32124757766723633,
+  "t2i_clip_to_ref": 0.9631311297416687,
+  "t2i_clip_to_ref_min": 0.9168061017990112,
+  "t2i_psnr_to_ref": 17.414186942747488,
+  "t2i_code_kl": 0.5345528132027144,
+  "t2i_same_codes": 0.2568359375,
+  "i2i_clip_to_ref": 0.9737268090248108,
+  "i2i_clip_to_ref_min": 0.9524092674255371,
+  "i2i_psnr_to_ref": 20.46995647046009,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.971,
+    18.0
+   ],
+   "hed:hed_tulips": [
+    0.989,
+    21.3
+   ],
+   "depth:depth_pancakes": [
+    0.986,
+    18.3
+   ],
+   "colorize:gray_burger": [
+    0.967,
+    21.1
+   ],
+   "colorize:gray_pancakes": [
+    0.991,
+    28.3
+   ],
+   "anime:photo_boathouse": [
+    0.952,
+    19.1
+   ],
+   "ghibli:photo_pine": [
+    0.966,
+    18.4
+   ],
+   "watercolor:photo_snowcabin": [
+    0.967,
+    19.2
+   ]
+  },
+  "i2i_code_kl": 1.411589857905627,
+  "i2i_same_codes": 0.3173828125
+ },
+ "image head rounded to 4-bit": {
+  "t2i_clip_text": 0.3221222460269928,
+  "t2i_clip_to_ref": 0.9742008447647095,
+  "t2i_clip_to_ref_min": 0.9273533225059509,
+  "t2i_psnr_to_ref": 18.700333327755686,
+  "t2i_code_kl": 0.004309547687329725,
+  "t2i_same_codes": 0.587890625,
+  "i2i_clip_to_ref": 0.9837464690208435,
+  "i2i_clip_to_ref_min": 0.967670202255249,
+  "i2i_psnr_to_ref": 24.370649228788764,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.981,
+    20.7
+   ],
+   "hed:hed_tulips": [
+    0.989,
+    23.6
+   ],
+   "depth:depth_pancakes": [
+    0.995,
+    21.5
+   ],
+   "colorize:gray_burger": [
+    0.971,
+    31.0
+   ],
+   "colorize:gray_pancakes": [
+    0.991,
+    31.4
+   ],
+   "anime:photo_boathouse": [
+    0.968,
+    21.8
+   ],
+   "ghibli:photo_pine": [
+    0.982,
+    22.3
+   ],
+   "watercolor:photo_snowcabin": [
+    0.993,
+    22.6
+   ]
+  },
+  "i2i_code_kl": 0.042986887576708696,
+  "i2i_same_codes": 0.697265625
+ },
+ "vision tower rounded to ternary": {
+  "i2i_clip_to_ref": 0.8209124803543091,
+  "i2i_clip_to_ref_min": 0.6054361462593079,
+  "i2i_psnr_to_ref": 12.524006645280298,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.902,
+    12.1
+   ],
+   "hed:hed_tulips": [
+    0.988,
+    16.0
+   ],
+   "depth:depth_pancakes": [
+    0.958,
+    7.2
+   ],
+   "colorize:gray_burger": [
+    0.749,
+    17.7
+   ],
+   "colorize:gray_pancakes": [
+    0.884,
+    16.8
+   ],
+   "anime:photo_boathouse": [
+    0.605,
+    7.2
+   ],
+   "ghibli:photo_pine": [
+    0.748,
+    11.8
+   ],
+   "watercolor:photo_snowcabin": [
+    0.732,
+    11.4
+   ]
+  },
+  "i2i_code_kl": 10.052967045084602,
+  "i2i_same_codes": 0.0078125,
+  "seg_agreement": 0.39846236258745193,
+  "depth_rel_diff": 0.22479574382305145,
+  "normal_angle_deg": 44.193246841430664
+ },
+ "vision tower rounded to 4-bit": {
+  "i2i_clip_to_ref": 0.9697511196136475,
+  "i2i_clip_to_ref_min": 0.9423232078552246,
+  "i2i_psnr_to_ref": 20.85807818250865,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.985,
+    20.1
+   ],
+   "hed:hed_tulips": [
+    0.979,
+    21.6
+   ],
+   "depth:depth_pancakes": [
+    0.98,
+    17.4
+   ],
+   "colorize:gray_burger": [
+    0.942,
+    26.1
+   ],
+   "colorize:gray_pancakes": [
+    0.993,
+    27.9
+   ],
+   "anime:photo_boathouse": [
+    0.95,
+    18.4
+   ],
+   "ghibli:photo_pine": [
+    0.969,
+    17.3
+   ],
+   "watercolor:photo_snowcabin": [
+    0.961,
+    18.1
+   ]
+  },
+  "i2i_code_kl": 1.4837856169868517,
+  "i2i_same_codes": 0.3046875,
+  "seg_agreement": 0.9661141932010651,
+  "depth_rel_diff": 0.0249818149022758,
+  "normal_angle_deg": 5.767614960670471
+ },
+ "vision tower rounded to 8-bit": {
+  "i2i_clip_to_ref": 0.9823376536369324,
+  "i2i_clip_to_ref_min": 0.9571381211280823,
+  "i2i_psnr_to_ref": 23.70650075020115,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.98,
+    21.2
+   ],
+   "hed:hed_tulips": [
+    0.989,
+    23.1
+   ],
+   "depth:depth_pancakes": [
+    0.988,
+    19.2
+   ],
+   "colorize:gray_burger": [
+    0.978,
+    29.8
+   ],
+   "colorize:gray_pancakes": [
+    0.995,
+    32.2
+   ],
+   "anime:photo_boathouse": [
+    0.957,
+    20.6
+   ],
+   "ghibli:photo_pine": [
+    0.981,
+    21.3
+   ],
+   "watercolor:photo_snowcabin": [
+    0.991,
+    22.3
+   ]
+  },
+  "i2i_code_kl": 0.09857271038261914,
+  "i2i_same_codes": 0.6318359375,
+  "seg_agreement": 0.9954133331775665,
+  "depth_rel_diff": 0.0035114153870381415,
+  "normal_angle_deg": 0.8087304383516312
+ },
+ "decoder rounded to ternary": {
+  "t2i_clip_text": 0.13099071383476257,
+  "t2i_clip_to_ref": 0.5345907211303711,
+  "t2i_clip_to_ref_min": 0.46863582730293274,
+  "t2i_psnr_to_ref": 11.88867085713289,
+  "i2i_clip_to_ref": 0.7771385312080383,
+  "i2i_clip_to_ref_min": 0.6953467726707458,
+  "i2i_psnr_to_ref": 13.128065905161074,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.695,
+    11.5
+   ],
+   "hed:hed_tulips": [
+    0.724,
+    9.6
+   ],
+   "depth:depth_pancakes": [
+    0.735,
+    10.8
+   ],
+   "colorize:gray_burger": [
+    0.807,
+    17.9
+   ],
+   "colorize:gray_pancakes": [
+    0.827,
+    16.3
+   ],
+   "anime:photo_boathouse": [
+    0.805,
+    13.5
+   ],
+   "ghibli:photo_pine": [
+    0.73,
+    14.0
+   ],
+   "watercolor:photo_snowcabin": [
+    0.894,
+    11.6
+   ]
+  }
+ },
+ "decoder rounded to 4-bit": {
+  "t2i_clip_text": 0.3218899369239807,
+  "t2i_clip_to_ref": 0.9943568110466003,
+  "t2i_clip_to_ref_min": 0.9853376746177673,
+  "t2i_psnr_to_ref": 28.729566864833018,
+  "i2i_clip_to_ref": 0.99400794506073,
+  "i2i_clip_to_ref_min": 0.9882581233978271,
+  "i2i_psnr_to_ref": 32.09084374265617,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.996,
+    29.0
+   ],
+   "hed:hed_tulips": [
+    0.996,
+    32.9
+   ],
+   "depth:depth_pancakes": [
+    0.996,
+    30.2
+   ],
+   "colorize:gray_burger": [
+    0.993,
+    36.0
+   ],
+   "colorize:gray_pancakes": [
+    0.996,
+    36.6
+   ],
+   "anime:photo_boathouse": [
+    0.988,
+    30.5
+   ],
+   "ghibli:photo_pine": [
+    0.991,
+    31.7
+   ],
+   "watercolor:photo_snowcabin": [
+    0.996,
+    29.7
+   ]
+  }
+ },
+ "decoder rounded to 8-bit": {
+  "t2i_clip_text": 0.3227943778038025,
+  "t2i_clip_to_ref": 0.9996883273124695,
+  "t2i_clip_to_ref_min": 0.9988301992416382,
+  "t2i_psnr_to_ref": 49.35261339204857,
+  "i2i_clip_to_ref": 0.9997552633285522,
+  "i2i_clip_to_ref_min": 0.9996201992034912,
+  "i2i_psnr_to_ref": 52.69522817739419,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    1.0,
+    53.1
+   ],
+   "hed:hed_tulips": [
+    1.0,
+    53.5
+   ],
+   "depth:depth_pancakes": [
+    1.0,
+    51.2
+   ],
+   "colorize:gray_burger": [
+    1.0,
+    55.2
+   ],
+   "colorize:gray_pancakes": [
+    1.0,
+    55.0
+   ],
+   "anime:photo_boathouse": [
+    1.0,
+    51.1
+   ],
+   "ghibli:photo_pine": [
+    1.0,
+    52.4
+   ],
+   "watercolor:photo_snowcabin": [
+    1.0,
+    50.0
+   ]
+  }
+ },
+ "CLIP text tower rounded to ternary": {
+  "t2i_clip_text": 0.3135365843772888,
+  "t2i_clip_to_ref": 0.967239499092102,
+  "t2i_clip_to_ref_min": 0.9118600487709045,
+  "t2i_psnr_to_ref": 25.440478486136332,
+  "i2i_clip_to_ref": 0.9868324398994446,
+  "i2i_clip_to_ref_min": 0.9636979699134827,
+  "i2i_psnr_to_ref": 32.57238524390009,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.964,
+    26.9
+   ],
+   "hed:hed_tulips": [
+    0.973,
+    30.7
+   ],
+   "depth:depth_pancakes": [
+    0.995,
+    28.2
+   ],
+   "colorize:gray_burger": [
+    0.994,
+    38.2
+   ],
+   "colorize:gray_pancakes": [
+    0.999,
+    39.6
+   ],
+   "anime:photo_boathouse": [
+    0.986,
+    33.0
+   ],
+   "ghibli:photo_pine": [
+    0.996,
+    34.8
+   ],
+   "watercolor:photo_snowcabin": [
+    0.989,
+    29.1
+   ]
+  }
+ },
+ "CLIP text tower rounded to 4-bit": {
+  "t2i_clip_text": 0.32271361351013184,
+  "t2i_clip_to_ref": 0.999163806438446,
+  "t2i_clip_to_ref_min": 0.9968022704124451,
+  "t2i_psnr_to_ref": 41.61945138465643,
+  "i2i_clip_to_ref": 0.9994451999664307,
+  "i2i_clip_to_ref_min": 0.9991124272346497,
+  "i2i_psnr_to_ref": 46.23009197171456,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.999,
+    45.3
+   ],
+   "hed:hed_tulips": [
+    1.0,
+    47.9
+   ],
+   "depth:depth_pancakes": [
+    1.0,
+    41.8
+   ],
+   "colorize:gray_burger": [
+    0.999,
+    48.2
+   ],
+   "colorize:gray_pancakes": [
+    1.0,
+    50.2
+   ],
+   "anime:photo_boathouse": [
+    0.999,
+    46.0
+   ],
+   "ghibli:photo_pine": [
+    0.999,
+    47.1
+   ],
+   "watercolor:photo_snowcabin": [
+    0.999,
+    43.3
+   ]
+  }
+ }
+}

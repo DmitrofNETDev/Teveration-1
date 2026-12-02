@@ -1,0 +1,64 @@
+{
+ "name": "Teveration 1",
+ "version": "1.0",
+ "total_bytes": 2638131405,
+ "rank": 512,
+ "files": {
+  "adapter.safetensors": {
+   "bytes": 502946808,
+   "sha256": "05451cb5eafa4a575d2d907149fa634cbccd06b0032677d492a4911374e60e1d"
+  },
+  "backbone.safetensors": {
+   "bytes": 915827176,
+   "sha256": "97a8e3eda7ce9a2af2856ee55e9f31b81cc042aa813e02bee217f201e9735914"
+  },
+  "codec.safetensors": {
+   "bytes": 395764290,
+   "sha256": "7c22a2c5d6b83d1562af939adee42436685e01802e5bed291ff78514417a2956"
+  },
+  "head.safetensors": {
+   "bytes": 430860000,
+   "sha256": "9af4d1a7f6a87358d62b633f8688e76fc801572e1831c3ed5c8b9e857da3ff26"
+  },
+  "vision.safetensors": {
+   "bytes": 369819984,
+   "sha256": "34c56d08921d079944efff1708412f5e28ce4e965039444fd1029112042fccc1"
+  },
+  "qwen/chat_template.jinja": {
+   "bytes": 7756,
+   "sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+  },
+  "qwen/config.json": {
+   "bytes": 3161,
+   "sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670"
+  },
+  "qwen/merges.txt": {
+   "bytes": 3353259,
+   "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+  },
+  "qwen/preprocessor_config.json": {
+   "bytes": 390,
+   "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+  },
+  "qwen/tokenizer.json": {
+   "bytes": 12807982,
+   "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+  },
+  "qwen/tokenizer_config.json": {
+   "bytes": 16710,
+   "sha256": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8"
+  },
+  "qwen/video_preprocessor_config.json": {
+   "bytes": 385,
+   "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13"
+  },
+  "qwen/vocab.json": {
+   "bytes": 6722759,
+   "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+  },
+  "tatitok/config.json": {
+   "bytes": 745,
+   "sha256": "7611ddacb574d38f8da14eddc840cbf5635b19311c052117755faca8092e4c99"
+  }
+ }
+}

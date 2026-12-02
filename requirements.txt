@@ -1,0 +1,11 @@
+# the versions Teveration 1 was built and measured with (install the torch build for your CUDA first)
+torch==2.7.1
+transformers==5.12.1
+tokenizers==0.22.2
+accelerate==1.16.0
+safetensors==0.8.0
+open_clip_torch==3.3.0
+omegaconf==2.3.0
+einops==0.8.1
+numpy==1.26.4
+pillow==12.3.0

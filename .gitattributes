@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.safetensors binary
+# byte-exact: manifest.json holds their SHA-256
+model/** -text

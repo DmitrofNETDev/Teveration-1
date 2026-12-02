@@ -1,0 +1,202 @@
+{
+ "protocol": {
+  "t2i_images": 32,
+  "i2i_images": 8,
+  "dense_images": 4,
+  "gpu": "NVIDIA GeForce RTX 4070",
+  "torch": "2.7.1+cu126"
+ },
+ "quality": {
+  "Jeveration (original)": {
+   "t2i_images": 32,
+   "t2i_clip_text": 0.3213287591934204,
+   "t2i_clip_to_ref": 1.0,
+   "t2i_clip_to_ref_min": 0.9999998807907104,
+   "t2i_psnr_to_ref": 138.13080360867912,
+   "t2i_code_kl": 0.0,
+   "t2i_same_codes": 1.0,
+   "i2i_images": 8,
+   "i2i_clip_to_ref": 1.0,
+   "i2i_clip_to_ref_min": 0.9999998807907104,
+   "i2i_psnr_to_ref": 138.13080360867912,
+   "i2i_per_task": {
+    "hed:hed_puppy": [
+     1.0,
+     138.1
+    ],
+    "hed:hed_tulips": [
+     1.0,
+     138.1
+    ],
+    "depth:depth_pancakes": [
+     1.0,
+     138.1
+    ],
+    "colorize:gray_burger": [
+     1.0,
+     138.1
+    ],
+    "colorize:gray_pancakes": [
+     1.0,
+     138.1
+    ],
+    "anime:photo_boathouse": [
+     1.0,
+     138.1
+    ],
+    "ghibli:photo_pine": [
+     1.0,
+     138.1
+    ],
+    "watercolor:photo_snowcabin": [
+     1.0,
+     138.1
+    ]
+   },
+   "i2i_code_kl": 0.0,
+   "i2i_same_codes": 1.0,
+   "dense_images": 4,
+   "seg_agreement": 1.0,
+   "depth_rel_diff": 0.0,
+   "normal_angle_deg": 0.007803942426107824
+  },
+  "Teveration 1": {
+   "t2i_images": 32,
+   "t2i_clip_text": 0.32199835777282715,
+   "t2i_clip_to_ref": 0.963968813419342,
+   "t2i_clip_to_ref_min": 0.887638509273529,
+   "t2i_psnr_to_ref": 15.503606832589254,
+   "t2i_code_kl": 1.0689625999997423,
+   "t2i_same_codes": 0.1494140625,
+   "i2i_images": 8,
+   "i2i_clip_to_ref": 0.9727672338485718,
+   "i2i_clip_to_ref_min": 0.9449974894523621,
+   "i2i_psnr_to_ref": 17.552984944194037,
+   "i2i_per_task": {
+    "hed:hed_puppy": [
+     0.974,
+     15.4
+    ],
+    "hed:hed_tulips": [
+     0.984,
+     19.1
+    ],
+    "depth:depth_pancakes": [
+     0.992,
+     11.8
+    ],
+    "colorize:gray_burger": [
+     0.945,
+     22.2
+    ],
+    "colorize:gray_pancakes": [
+     0.99,
+     23.0
+    ],
+    "anime:photo_boathouse": [
+     0.96,
+     16.4
+    ],
+    "ghibli:photo_pine": [
+     0.963,
+     15.9
+    ],
+    "watercolor:photo_snowcabin": [
+     0.974,
+     16.6
+    ]
+   },
+   "i2i_code_kl": 4.073315920747981,
+   "i2i_same_codes": 0.14453125,
+   "dense_images": 4,
+   "seg_agreement": 0.9502179175615311,
+   "depth_rel_diff": 0.0355030014179647,
+   "normal_angle_deg": 11.246941566467285
+  },
+  "original codes, Teveration decoders": {
+   "t2i_images": 32,
+   "t2i_clip_text": 0.3220173120498657,
+   "t2i_clip_to_ref": 0.9990553855895996,
+   "t2i_clip_to_ref_min": 0.9961732029914856,
+   "t2i_psnr_to_ref": 41.303918786389296,
+   "i2i_images": 8,
+   "i2i_clip_to_ref": 0.999341607093811,
+   "i2i_clip_to_ref_min": 0.9990346431732178,
+   "i2i_psnr_to_ref": 45.54683479052196,
+   "i2i_per_task": {
+    "hed:hed_puppy": [
+     0.999,
+     44.6
+    ],
+    "hed:hed_tulips": [
+     0.999,
+     47.2
+    ],
+    "depth:depth_pancakes": [
+     1.0,
+     41.4
+    ],
+    "colorize:gray_burger": [
+     0.999,
+     47.6
+    ],
+    "colorize:gray_pancakes": [
+     0.999,
+     49.2
+    ],
+    "anime:photo_boathouse": [
+     0.999,
+     44.8
+    ],
+    "ghibli:photo_pine": [
+     0.999,
+     46.7
+    ],
+    "watercolor:photo_snowcabin": [
+     0.999,
+     43.0
+    ]
+   }
+  }
+ },
+ "system": {
+  "Jeveration (original)": {
+   "load_s": 54.25053644180298,
+   "s_per_forward": 0.5139813423156738,
+   "vram_peak_gb": 11.432709632
+  },
+  "Teveration 1": {
+   "load_s": 10.881783485412598,
+   "s_per_forward": 0.46289029717445374,
+   "vram_peak_gb": 11.167675392
+  }
+ },
+ "sizes": {
+  "original": {
+   "Qwen3.5-4B": 9319828096,
+   "jeveration.pt": 4007527327,
+   "decoder512.pt": 1220959746,
+   "source_decoder512.pt": 1251917483,
+   "CLIP ViT-L/14-336": 1711828444,
+   "TA-TiTok VQ-128": 1564268440
+  },
+  "teveration": {
+   "adapter.safetensors": 502946808,
+   "backbone.safetensors": 915827176,
+   "codec.safetensors": 395764290,
+   "head.safetensors": 430860000,
+   "vision.safetensors": 369819984,
+   "qwen/chat_template.jinja": 7756,
+   "qwen/config.json": 3161,
+   "qwen/merges.txt": 3353259,
+   "qwen/preprocessor_config.json": 390,
+   "qwen/tokenizer.json": 12807982,
+   "qwen/tokenizer_config.json": 16710,
+   "qwen/video_preprocessor_config.json": 385,
+   "qwen/vocab.json": 6722759,
+   "tatitok/config.json": 745
+  },
+  "original_total": 19076329536,
+  "teveration_total": 2638131405
+ }
+}

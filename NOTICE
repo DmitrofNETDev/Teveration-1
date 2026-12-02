@@ -1,0 +1,24 @@
+Teveration 1
+Copyright 2026 DmitrofNET (https://github.com/DmitrofNETDev)
+
+If you use, redistribute or build on Teveration 1 (the code, the model files, the figures or the measurements), you must
+give credit. A sufficient credit line is:
+
+    Teveration 1 by DmitrofNET, https://github.com/DmitrofNETDev/Teveration-1
+
+The source code is licensed under the Apache License, Version 2.0 (LICENSE). This NOTICE file must be kept with every
+copy or derivative work, as section 4(d) of that license requires.
+The model files, figures and documentation are licensed under Creative Commons Attribution 4.0 International
+(LICENSE-WEIGHTS.md), which requires the same credit.
+
+Teveration 1 is a derivative work of the following, all licensed under the Apache License, Version 2.0. Their notices
+are reproduced in THIRD_PARTY_NOTICES.md and must be kept as well.
+
+  - Jeveration, Copyright 2026 The Jeveration Authors
+    (code: https://github.com/Carol-lyh/Jeveration, weights: https://huggingface.co/linlinlinlinsdada/Jeveration)
+  - Qwen3.5-4B, Copyright 2026 Alibaba Cloud (https://huggingface.co/Qwen/Qwen3.5-4B)
+  - Ternary Bonsai 2 4B, Copyright 2026-present Prism ML, Inc. Created using Bonsai by Prism ML.
+    (https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-mlx-2bit)
+  - TA-TiTok (1d-tokenizer), Copyright 2024 Bytedance Ltd. and/or its affiliates
+    (https://github.com/bytedance/1d-tokenizer)
+  - CLIP ViT-L/14-336, OpenAI, in open_clip format (https://huggingface.co/timm/vit_large_patch14_clip_336.openai)

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use Teveration 1, please cite it as below, together with the Jeveration paper it compresses."
+title: "Teveration 1: a ternary-backbone build of the Jeveration image model"
+type: software
+authors:
+  - name: "DmitrofNET"
+version: "1.0.0"
+date-released: "2026-12-02"
+url: "https://github.com/DmitrofNETDev/Teveration-1"
+repository-code: "https://github.com/DmitrofNETDev/Teveration-1"
+license: "Apache-2.0"
+references:
+  - type: article
+    title: "Jeveration: System One Models Now Generate"
+    authors:
+      - name: "The Jeveration Authors"
+    year: 2026
+    url: "https://arxiv.org/abs/2611.24738"

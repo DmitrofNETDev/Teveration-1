@@ -1,0 +1,7 @@
+# The public models Teveration 1 is built from:  repo  revision  local_dir  [globs]
+#   python build/fastdl.py build/sources.txt --conns 16        (about 17 GB)
+Qwen/Qwen3.5-4B 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a sources/models/Qwen3.5-4B
+prism-ml/Ternary-Bonsai-2-4B-mlx-2bit main sources/models/bonsai2-4b/mlx-2bit
+linlinlinlinsdada/Jeveration main sources/models/official
+turkeyju/tokenizer_tatitok_bl128_vq 7650d466a955c754265d20e57513518a4e049f00 sources/models/tatitok
+timm/vit_large_patch14_clip_336.openai 81e38efc4637de5023b10e75a7f9bd1c6fa6b010 sources/models/clip open_clip_model.safetensors *.json

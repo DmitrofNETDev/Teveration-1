@@ -1,0 +1,202 @@
+{
+ "reference": {
+  "t2i_clip_text": 0.32301065325737,
+  "t2i_clip_to_ref": 1.0,
+  "t2i_clip_to_ref_min": 0.9999998807907104,
+  "t2i_psnr_to_ref": 138.13080360867912,
+  "t2i_code_kl": 0.0,
+  "t2i_same_codes": 1.0,
+  "i2i_clip_to_ref": 1.0,
+  "i2i_clip_to_ref_min": 0.9999998807907104,
+  "i2i_psnr_to_ref": 138.13080360867912,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    1.0,
+    138.1
+   ],
+   "hed:hed_tulips": [
+    1.0,
+    138.1
+   ],
+   "depth:depth_pancakes": [
+    1.0,
+    138.1
+   ],
+   "colorize:gray_burger": [
+    1.0,
+    138.1
+   ],
+   "colorize:gray_pancakes": [
+    1.0,
+    138.1
+   ],
+   "anime:photo_boathouse": [
+    1.0,
+    138.1
+   ],
+   "ghibli:photo_pine": [
+    1.0,
+    138.1
+   ],
+   "watercolor:photo_snowcabin": [
+    1.0,
+    138.1
+   ]
+  },
+  "i2i_code_kl": 0.0,
+  "i2i_same_codes": 1.0,
+  "seg_agreement": 1.0,
+  "depth_rel_diff": 0.0,
+  "normal_angle_deg": 0.007803942426107824
+ },
+ "C: ternary base, re-fit r512, rest full precision": {
+  "t2i_clip_text": 0.32029080390930176,
+  "t2i_clip_to_ref": 0.9669238328933716,
+  "t2i_clip_to_ref_min": 0.9345229864120483,
+  "t2i_psnr_to_ref": 16.804063227231367,
+  "t2i_code_kl": 0.3453950525748929,
+  "t2i_same_codes": 0.3037109375,
+  "i2i_clip_to_ref": 0.9749785661697388,
+  "i2i_clip_to_ref_min": 0.9472191333770752,
+  "i2i_psnr_to_ref": 20.73701999415347,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.969,
+    20.4
+   ],
+   "hed:hed_tulips": [
+    0.991,
+    21.8
+   ],
+   "depth:depth_pancakes": [
+    0.99,
+    16.6
+   ],
+   "colorize:gray_burger": [
+    0.962,
+    24.7
+   ],
+   "colorize:gray_pancakes": [
+    0.988,
+    27.2
+   ],
+   "anime:photo_boathouse": [
+    0.947,
+    18.7
+   ],
+   "ghibli:photo_pine": [
+    0.974,
+    18.6
+   ],
+   "watercolor:photo_snowcabin": [
+    0.979,
+    18.0
+   ]
+  },
+  "i2i_code_kl": 1.1637779258527698,
+  "i2i_same_codes": 0.34375,
+  "seg_agreement": 0.9727828353643417,
+  "depth_rel_diff": 0.019465484656393528,
+  "normal_angle_deg": 6.240248680114746
+ },
+ "A: no-training build, safe (2.4 GB)": {
+  "t2i_clip_text": 0.3201517164707184,
+  "t2i_clip_to_ref": 0.9587518572807312,
+  "t2i_clip_to_ref_min": 0.8962247371673584,
+  "t2i_psnr_to_ref": 15.34300818711699,
+  "t2i_code_kl": 1.1878911756055934,
+  "t2i_same_codes": 0.1513671875,
+  "i2i_clip_to_ref": 0.9732736349105835,
+  "i2i_clip_to_ref_min": 0.9493380784988403,
+  "i2i_psnr_to_ref": 17.839757715513183,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.976,
+    15.3
+   ],
+   "hed:hed_tulips": [
+    0.99,
+    19.5
+   ],
+   "depth:depth_pancakes": [
+    0.988,
+    11.3
+   ],
+   "colorize:gray_burger": [
+    0.949,
+    22.7
+   ],
+   "colorize:gray_pancakes": [
+    0.984,
+    24.8
+   ],
+   "anime:photo_boathouse": [
+    0.956,
+    16.7
+   ],
+   "ghibli:photo_pine": [
+    0.965,
+    15.2
+   ],
+   "watercolor:photo_snowcabin": [
+    0.978,
+    17.3
+   ]
+  },
+  "i2i_code_kl": 4.154981736616356,
+  "i2i_same_codes": 0.1396484375,
+  "seg_agreement": 0.9490243196487427,
+  "depth_rel_diff": 0.03612646460533142,
+  "normal_angle_deg": 11.144576787948608
+ },
+ "B: no-training build, small (1.9 GB)": {
+  "t2i_clip_text": 0.3153184652328491,
+  "t2i_clip_to_ref": 0.952130913734436,
+  "t2i_clip_to_ref_min": 0.8721636533737183,
+  "t2i_psnr_to_ref": 15.258888721604622,
+  "t2i_code_kl": 1.331718365684781,
+  "t2i_same_codes": 0.13134765625,
+  "i2i_clip_to_ref": 0.9676469564437866,
+  "i2i_clip_to_ref_min": 0.933967113494873,
+  "i2i_psnr_to_ref": 17.80038993053339,
+  "i2i_per_task": {
+   "hed:hed_puppy": [
+    0.969,
+    17.2
+   ],
+   "hed:hed_tulips": [
+    0.988,
+    18.8
+   ],
+   "depth:depth_pancakes": [
+    0.967,
+    11.4
+   ],
+   "colorize:gray_burger": [
+    0.975,
+    23.3
+   ],
+   "colorize:gray_pancakes": [
+    0.988,
+    24.8
+   ],
+   "anime:photo_boathouse": [
+    0.958,
+    14.8
+   ],
+   "ghibli:photo_pine": [
+    0.934,
+    15.6
+   ],
+   "watercolor:photo_snowcabin": [
+    0.962,
+    16.5
+   ]
+  },
+  "i2i_code_kl": 5.2472194307217634,
+  "i2i_same_codes": 0.099609375,
+  "seg_agreement": 0.9405517578125,
+  "depth_rel_diff": 0.04414371959865093,
+  "normal_angle_deg": 14.882715463638306
+ }
+}

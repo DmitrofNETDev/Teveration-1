@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "teveration"
+version = "1.0.0"
+description = "Teveration 1: a ternary-backbone build of the Jeveration image model (text-to-image, image-to-image, dense prediction)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "DmitrofNET" }]
+dependencies = [
+    "torch>=2.7",
+    "transformers>=5.12",
+    "accelerate>=1.16",
+    "safetensors>=0.8",
+    "open_clip_torch>=3.3",
+    "omegaconf>=2.3",
+    "einops>=0.8",
+    "numpy",
+    "pillow",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.urls]
+Repository = "https://github.com/DmitrofNETDev/Teveration-1"
+Model = "https://huggingface.co/DmitrofNET/Teveration-1"
+
+[project.scripts]
+teveration = "teveration.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["teveration*"]
+
+[tool.setuptools.package-data]
+teveration = ["third_party/Jeveration/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

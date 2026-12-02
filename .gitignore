@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+build/lib/
+dist/
+# the five packs are release assets (python -m teveration download), not git files
+model/*.safetensors
+model/*.part
+# source models and work files of a build
+sources/
+out/
+benchmarks/results/raw.pt

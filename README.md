@@ -332,6 +332,9 @@ python benchmarks/run.py --sources sources --model gguf                     # ne
   variant. When requests of different lengths alternate, 3 of 1,797 runs differed, at rounding level (correlation
   0.99999). Quantized weights take the dequantize + cuBLAS route on CUDA, because the fork's faster kernels for them
   gave different results in 29 to 61 of 100 repeats; that costs about 0.02 s per picture. The CPU path is bit-exact on 1, 4 and all threads. Numbers: [`benchmarks/results/RESULTS.md`](benchmarks/results/RESULTS.md).
+- **The benchmark scores were measured with engine 1.0.0.** Engine 1.0.1 runs the same model on a different route
+  through the GPU kernels, so its pictures for a given seed are not the 1.0.0 pictures. The scores were not all measured
+  again; NYUv2 was, for balanced: mIoU 66.76 (66.78 before), depth δ1 0.8876 (0.8875).
 - **Not the same pictures as the original.** Quality holds on the small benchmark, but outputs drift, and dense maps
   differ by a few percent. Public benchmark scores: [Standard benchmarks](#standard-benchmarks).
 - **AMD, Intel and Apple GPUs are built but not measured on hardware.** See [Where it runs](#where-it-runs).

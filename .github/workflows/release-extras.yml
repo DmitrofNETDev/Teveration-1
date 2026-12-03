@@ -105,7 +105,7 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error title=selftest macos::$line"; exit 1; fi
           echo "::notice title=selftest macos::$line"
           rm -rf model
-      - name: Self-test on Metal (reported, not fatal: the runner's GPU is virtual)
+      - name: "Self-test on Metal (reported, not fatal; the runner's GPU is virtual)"
         if: ${{ !matrix.cross }}
         continue-on-error: true
         run: |

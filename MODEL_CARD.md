@@ -244,6 +244,8 @@ The full analysis and every measurement:
   with every feature, 2.9 GB for text-to-image alone. The weights are in GPU memory once, packed as in the file.
 - On CUDA a repeated request gave the same result in 200 of 200 runs; with requests of alternating lengths, 3 of 1,797
   runs differed at rounding level (correlation 0.99999). The CPU path is bit-exact.
+- The benchmark scores were measured with engine 1.0.0. Engine 1.0.1 runs the same model on a different route through
+  the GPU kernels, so its pictures for a given seed differ; NYUv2 measured again for balanced gave mIoU 66.76 (66.78 before).
 - Outputs drift from the original's; dense maps differ by a few percent. Public benchmark scores are under Standard benchmarks.
 - AMD, Intel and Apple GPUs are built and self-tested in CI but not measured on hardware.
 - No training was done. A distilled successor at about 1.5 GB is planned.

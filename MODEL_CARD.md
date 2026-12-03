@@ -50,6 +50,7 @@ Quickest way to a picture (downloads the file and the engine for your machine; n
 ```bash
 pip install git+https://github.com/DmitrofNETDev/Teveration-1
 python -m teveration t2i "A lighthouse on a rocky cliff under a stormy sky."     # writes out/t2i_000.png
+python -m teveration webui                                                         # a web page for every task: http://127.0.0.1:7860
 python -m teveration serve                                                         # keeps the model loaded: OpenAI images API on port 8188
 ```
 

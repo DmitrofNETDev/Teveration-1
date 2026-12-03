@@ -6,6 +6,7 @@
     python -m teveration i2i colorize photo.jpg [--caption "..."] [--out out]      tasks: hed depth colorize anime ghibli watercolor
     python -m teveration dense room.png [--out out]                               segmentation, depth and surface normals
     python -m teveration serve [--port 8188]                                      OpenAI images API (runs the engine's server)
+    python -m teveration webui [--port 7860]                                      a web page for every task; the model stays loaded
 
 Common options: --model FILE (a Teveration-1-<quality>.gguf, or a folder with one),--device auto|cuda|vulkan|cpu, --quality small|balanced|high.
 """
@@ -51,6 +52,9 @@ def main():
     p = sub.add_parser("serve")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8188)
+    p = sub.add_parser("webui")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=7860)
     for name in ("t2i", "i2i", "dense"):
         sub.choices[name].add_argument("--seed", type=int, default=0)
         sub.choices[name].add_argument("--out", default="out")
@@ -72,6 +76,13 @@ def main():
         exe = os.path.join(os.path.dirname(lib), "teveration.exe" if os.name == "nt" else "teveration")
         cmd = [exe, "serve", "--model", folder, "--quality", quality, "--host", a.host, "--port", str(a.port)] + (["--cpu"] if a.device == "cpu" else [])
         sys.exit(subprocess.call(cmd))
+    if a.cmd == "webui":
+        import time
+        from . import webui
+        t0 = time.time()
+        tev = Teveration(a.model, a.device, quality=a.quality)
+        webui.serve(tev, a.host, a.port, time.time() - t0)
+        return
     from PIL import Image
     tev = Teveration(a.model, a.device, vision=a.cmd != "t2i", quality=a.quality)
     if a.cmd == "t2i":

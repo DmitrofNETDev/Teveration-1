@@ -29,15 +29,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gguf", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--single", default=None, help="folder with the one-file models")
     ap.add_argument("--link", action="store_true", help="hard-link the GGUF files instead of copying them")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    for f in sorted(os.listdir(a.gguf)):
+    # the repository carries the one-file models only (build/gguf_single.py): from --single, or "gguf-single" next to --gguf
+    single = a.single or os.path.join(os.path.dirname(os.path.abspath(a.gguf)), "gguf-single")
+    names = ("Teveration-1-small.gguf", "Teveration-1-balanced.gguf", "Teveration-1-high.gguf")
+    src = single if all(os.path.exists(os.path.join(single, n)) for n in names) else None
+    for f in sorted(os.listdir(a.out)):
         if f.endswith(".gguf"):
-            dst = os.path.join(a.out, f)
-            if os.path.exists(dst):
-                os.remove(dst)
-            (os.link if a.link else shutil.copyfile)(os.path.join(a.gguf, f), dst)
+            os.remove(os.path.join(a.out, f))
+    for f in (names if src else sorted(f for f in os.listdir(a.gguf) if f.endswith(".gguf"))):
+        (os.link if a.link else shutil.copyfile)(os.path.join(src or a.gguf, f), os.path.join(a.out, f))
     engine = read("teveration", "engine.py")
     write(os.path.join(a.out, "teveration_engine.py"), engine)
     # transformers: config + a one-tensor checkpoint + the model class

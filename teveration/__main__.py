@@ -7,7 +7,7 @@
     python -m teveration dense room.png [--out out]                               segmentation, depth and surface normals
     python -m teveration serve [--port 8188]                                      OpenAI images API (runs the engine's server)
 
-Common options: --model DIR (GGUF folder), --device auto|cuda|vulkan|cpu, --quality small|balanced|high.
+Common options: --model FILE (a Teveration-1-<quality>.gguf, or a folder with one),--device auto|cuda|vulkan|cpu, --quality small|balanced|high.
 """
 import argparse
 import os
@@ -17,7 +17,7 @@ import sys
 import numpy as np
 
 from . import engine
-from .engine import ADAPTERS, GGUF, I2I_TASKS, Teveration
+from .engine import ADAPTERS, I2I_TASKS, Teveration
 
 PALETTE = np.array([[230, 159, 0], [204, 121, 167], [240, 228, 186], [213, 94, 0], [166, 118, 82], [86, 180, 233], [0, 158, 115],
                     [240, 200, 60], [180, 70, 110], [120, 90, 200], [40, 40, 40], [200, 205, 215], [110, 200, 230]], dtype=np.float32)
@@ -65,9 +65,9 @@ def main():
         print(f"model:  {folder}\nengine: {lib}")
         return
     if a.cmd == "serve":
-        folder = engine.find_model(a.model, True, a.quality)
+        folder, quality = engine.resolve_model(a.model, True, a.quality)
         exe = os.path.join(os.path.dirname(engine.find_library(a.device)), "teveration.exe" if os.name == "nt" else "teveration")
-        cmd = [exe, "serve", "--model", folder, "--quality", a.quality, "--host", a.host, "--port", str(a.port)] + (["--cpu"] if a.device == "cpu" else [])
+        cmd = [exe, "serve", "--model", folder, "--quality", quality, "--host", a.host, "--port", str(a.port)] + (["--cpu"] if a.device == "cpu" else [])
         sys.exit(subprocess.call(cmd))
     from PIL import Image
     tev = Teveration(a.model, a.device, vision=a.cmd != "t2i", quality=a.quality)

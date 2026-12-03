@@ -37,24 +37,23 @@ draw. These are the first 8 of the 32 benchmark pictures, not a selection.
 
 ## Files
 
-A complete model is the backbone, the image file, **one** adapter and, for image-to-image and dense prediction, the
-mmproj file.
+One file is the whole model, every feature included. Pick one:
 
-| File | Size | Needed for | Content |
-|---|---|---|---|
-| [Teveration-1-backbone-PTQ1_0.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-backbone-PTQ1_0.gguf?download=true) | 0.95 GB | everything | the ternary language model (1.75 bits per weight) |
-| [Teveration-1-image-Q4_0.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-image-Q4_0.gguf?download=true) | 0.72 GB | everything | image head, dense heads, decoder, CLIP text tower |
-| [Teveration-1-adapter-Q6_mix.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-adapter-Q6_mix.gguf?download=true) | 0.75 GB | **balanced** (default) | the low-rank path, 8-bit and 4-bit factors |
-| [Teveration-1-adapter-Q4_0.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-adapter-Q4_0.gguf?download=true) | 0.55 GB | small | the low-rank path, 4-bit factors |
-| [Teveration-1-adapter-Q8_0.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-adapter-Q8_0.gguf?download=true) | 1.04 GB | high | the low-rank path, 8-bit factors |
-| [Teveration-1-mmproj-Q8_0.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-mmproj-Q8_0.gguf?download=true) | 0.37 GB | image-to-image, dense prediction | the vision tower |
+| File | Size | Quality |
+|---|---|---|
+| [Teveration-1-small.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-small.gguf?download=true) | 2.59 GB | small: the low-rank path in 4 bits |
+| [Teveration-1-balanced.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-balanced.gguf?download=true) | 2.79 GB | **balanced** (default): the low-rank path in 8 and 4 bits |
+| [Teveration-1-high.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-high.gguf?download=true) | 3.08 GB | high: the low-rank path in 8 bits |
 
-Totals with the vision tower: **2.59 GB** small, **2.79 GB** balanced, **3.08 GB** high. The original stack (Qwen3.5-4B,
-`jeveration.pt`, two decoders, CLIP, TA-TiTok) is 19.08 GB.
+The three differ only in the precision of the low-rank path. Each holds the ternary language model (1.75 bits per
+weight), the low-rank path, the image head, dense heads, decoder and CLIP text tower, and the vision tower. The original
+stack (Qwen3.5-4B, `jeveration.pt`, two decoders, CLIP, TA-TiTok) is 19.08 GB.
 
-You do not have to pick files by hand: every route below downloads what it needs.
+You do not have to download by hand: every route below fetches the file it needs. On first use the engine writes the
+file's four parts to its cache (`~/.cache/teveration/parts`, the same size again on disk), because its loaders read one
+part per file.
 
-These GGUF files need the **Teveration engine**. The backbone uses PrismML's ternary tensor type and the image file is
+These GGUF files need the **Teveration engine**. The backbone uses PrismML's ternary tensor type and the image part is
 an architecture of its own, so stock llama.cpp, Ollama and LM Studio cannot load them (and, being text-chat runtimes,
 could not return a picture from any model). For a chat front end, run `teveration serve` and use it as the image
 backend (OpenAI images API).
@@ -110,10 +109,13 @@ Four nodes (loader, text to image, image to image, dense prediction):
 Engine archives are on the [GitHub release](https://github.com/DmitrofNETDev/Teveration-1/releases).
 
 ```bash
-hf download DmitrofNET/Teveration-1 --include "*.gguf" --local-dir models
-teveration t2i --model models --prompt "A lighthouse on a rocky cliff under a stormy sky."
-teveration serve --model models --port 8188        # OpenAI images API and the AUTOMATIC1111 txt2img call
+hf download DmitrofNET/Teveration-1 Teveration-1-balanced.gguf --local-dir models
+python -m teveration --model models/Teveration-1-balanced.gguf t2i "A lighthouse on a rocky cliff under a stormy sky."
+python -m teveration --model models/Teveration-1-balanced.gguf serve --port 8188     # OpenAI images API and the AUTOMATIC1111 txt2img call
 ```
+
+The engine's own executable (`teveration t2i --model models/Teveration-1-balanced.gguf --prompt "..."`) reads the one-file
+models from engine version 1.0.1 on. The 1.0.0 archives take the folder that `python -m teveration download` prints.
 
 ## Where it runs
 

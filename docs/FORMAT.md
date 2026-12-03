@@ -1,6 +1,25 @@
 # The Teveration 1 files
 
-Teveration 1 is four GGUF files: three that every task needs and one more for the tasks that read a picture.
+Teveration 1 is published as one GGUF file per quality: `Teveration-1-small.gguf` (2.59 GB), `Teveration-1-balanced.gguf`
+(2.79 GB) and `Teveration-1-high.gguf` (3.08 GB). Each holds four parts: three that every task needs and one more for
+the tasks that read a picture.
+
+## One file
+
+`build/gguf_single.py` packs the four parts into one GGUF:
+
+- The backbone's metadata and tensors keep their names, so the file's header reads as the backbone's.
+- The other parts follow under a prefix. Metadata: `part.image.`, `part.adapter.`, `part.mmproj.` in front of the part's
+  own key. Tensors: `img.`, `adp.`, `mmp.` in front of the part's own tensor name.
+- `single.version` (1), `single.quality`, and for each part `single.<part>.offset`, `single.<part>.size` (where its tensor
+  data is, relative to the start of the data section) and `single.<part>.file` (the part's file name).
+
+The loaders (llama.cpp, its multimodal library, the image loader) each read one model per file. The engine therefore
+writes the parts to its cache on first use (`$TEVERATION_HOME` or `~/.cache/teveration`, folder `parts`) and loads them
+from there: `unpack_single` in `teveration/engine.py` and `cpp/single.h`. The unpacked parts are byte-identical to the
+files below (`gguf_single.py --check` compares them). The cost is the model's size a second time on disk.
+
+## The parts
 
 | File | Size | Loaded by | Content |
 |---|---|---|---|

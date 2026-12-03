@@ -2,6 +2,7 @@
 #include "teveration.h"
 
 #include "runtime.h"
+#include "single.h"
 #include "util.h"
 
 #include <cstring>
@@ -52,6 +53,13 @@ tev_model * tev_load(const char * backbone, const char * adapter, const char * i
         return nullptr;
     }
     return h;
+}
+
+tev_model * tev_load_file(const char * model, int vision, int use_gpu, int threads) {
+    SingleParts s;
+    const int rc = guarded([&] { s = unpack_single(model ? model : "", vision != 0); });
+    if (rc != 0) return nullptr;
+    return tev_load(s.backbone.c_str(), s.adapter.c_str(), s.image.c_str(), vision ? s.mmproj.c_str() : nullptr, use_gpu, threads);
 }
 
 void tev_free(tev_model * m) { delete m; }

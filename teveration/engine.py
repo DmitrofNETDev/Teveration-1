@@ -48,26 +48,184 @@ def _download(url, path, what):
     os.replace(tmp, path)
 
 
-def find_model(folder=None, vision=True, quality="balanced"):
-    """the folder that holds the GGUF files; missing files are downloaded from Hugging Face"""
-    names = [n for k, n in list(GGUF.items()) + [("adapter", ADAPTERS[quality])] if vision or k != "mmproj"]
-    folder = folder or os.environ.get("TEVERATION_MODEL")
-    if folder is None:
+def resolve_model(model=None, vision=True, quality="balanced"):
+    """-> (folder with the model's parts, quality). model: a one-file model (Teveration-1-<quality>.gguf), a folder that holds
+    one, a folder with the four parts, or None: then the one-file model of this quality is downloaded from Hugging Face."""
+    model = model or os.environ.get("TEVERATION_MODEL")
+    if model and os.path.isfile(model):
+        return unpack_single(model, vision)
+    if model and os.path.isdir(model):
+        names = [n for k, n in list(GGUF.items()) + [("adapter", ADAPTERS[quality])] if vision or k != "mmproj"]
+        if all(os.path.exists(os.path.join(model, n)) for n in names):
+            return model, quality
+    if model is None:
         try:                                   # the standard Hugging Face cache, shared with every other tool
             from huggingface_hub import hf_hub_download
-            return os.path.dirname([hf_hub_download(HF_REPO, n) for n in names][0])
+            return unpack_single(hf_hub_download(HF_REPO, SINGLE[quality]), vision)
         except ImportError:
-            folder = os.path.join(cache_dir(), "model")
-    for name in names:
-        path = os.path.join(folder, name)
-        if not os.path.exists(path):
-            _download(f"https://huggingface.co/{HF_REPO}/resolve/main/{name}", path, name)
-    return folder
+            model = os.path.join(cache_dir(), "model")
+    path = os.path.join(model, SINGLE[quality])
+    if not os.path.exists(path):
+        _download(f"https://huggingface.co/{HF_REPO}/resolve/main/{SINGLE[quality]}", path, SINGLE[quality])
+    return unpack_single(path, vision)
+
+
+def find_model(folder=None, vision=True, quality="balanced"):
+    """the folder that holds the model's parts for the engine; a missing model is downloaded from Hugging Face"""
+    return resolve_model(folder, vision, quality)[0]
+
+
+# ---- one-file models ---------------------------------------------------------------------------------------------------------
+# Teveration-1-<quality>.gguf holds the four parts in one GGUF: the backbone's metadata and tensors under their own names, the
+# other parts under a prefix (metadata "part.<part>.", tensors PART_PREFIX), and "single.<part>.*" says where each part's data is.
+SINGLE = {"small": "Teveration-1-small.gguf", "balanced": "Teveration-1-balanced.gguf", "high": "Teveration-1-high.gguf"}
+PART_PREFIX = {"backbone": "", "image": "img.", "adapter": "adp.", "mmproj": "mmp."}
+_SCALAR = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+
+
+def _gguf_str(s):
+    b = s.encode()
+    return len(b).to_bytes(8, "little") + b
+
+
+def gguf_header(path):
+    """the header of a GGUF file: {"kv": [(key, raw type + value bytes)], "tensors": [(name, raw dims + type bytes, offset)],
+    "data": where the tensor data starts, "align", "size", "version"}"""
+    size, want = os.path.getsize(path), 1 << 24
+    while True:
+        with open(path, "rb") as f:
+            b = f.read(want)
+        try:
+            return _gguf_parse(b, size)
+        except IndexError:
+            if want >= size:
+                raise ValueError(f"{path} is not a complete GGUF file") from None
+            want *= 8
+
+
+def _gguf_parse(b, size):
+    u32 = lambda p: int.from_bytes(b[p:p + 4], "little")  # noqa: E731
+    u64 = lambda p: int.from_bytes(b[p:p + 8], "little")  # noqa: E731
+
+    def need(p):
+        if p > len(b):
+            raise IndexError
+        return p
+
+    def string(p):
+        n = u64(need(p + 8) - 8)
+        return b[p + 8:need(p + 8 + n)].decode(), p + 8 + n
+
+    def value(p, t):
+        if t in _SCALAR:
+            return p + _SCALAR[t]
+        if t == 8:
+            return need(p + 8) + u64(p)
+        if t != 9:
+            raise ValueError(f"unknown GGUF value type {t}")
+        et, n = u32(need(p + 12) - 12), u64(p + 4)
+        p += 12
+        if et in _SCALAR:
+            return p + _SCALAR[et] * n
+        for _ in range(n):
+            p = value(p, et)
+        return p
+
+    if b[:4] != b"GGUF":
+        raise ValueError("not a GGUF file")
+    version, nt, nkv, p, kv, tensors, align = u32(4), u64(8), u64(16), 24, [], [], 32
+    for _ in range(nkv):
+        key, p = string(p)
+        end = need(value(need(p + 4), u32(p)))
+        if key == "general.alignment":
+            align = u32(p + 4)
+        kv.append((key, b[p:end]))
+        p = end
+    for _ in range(nt):
+        name, p = string(p)
+        end = need(p + 4 + 8 * u32(need(p + 4) - 4) + 4 + 8)
+        tensors.append((name, b[p:end - 8], u64(end - 8)))
+        p = end
+    return {"kv": kv, "tensors": tensors, "data": -(-p // align) * align, "align": align, "size": size, "version": version}
+
+
+def _kv_get(h, key):
+    for k, raw in h["kv"]:
+        if k == key:
+            t = int.from_bytes(raw[:4], "little")
+            return raw[12:].decode() if t == 8 else int.from_bytes(raw[4:], "little")
+    return None
+
+
+def is_single(path):
+    """True for a one-file model"""
+    try:
+        return bool(path) and os.path.isfile(path) and _kv_get(gguf_header(path), "single.version") is not None
+    except (ValueError, OSError):
+        return False
+
+
+def _gguf_write_head(f, version, kv, tensors, align):
+    f.write(b"GGUF" + version.to_bytes(4, "little") + len(tensors).to_bytes(8, "little") + len(kv).to_bytes(8, "little"))
+    for key, raw in kv:
+        f.write(_gguf_str(key) + raw)
+    for name, raw, off in tensors:
+        f.write(_gguf_str(name) + raw + off.to_bytes(8, "little"))
+    f.write(b"\0" * (-f.tell() % align))
+
+
+def _copy(src, dst, start, n):
+    src.seek(start)
+    while n > 0:
+        chunk = src.read(min(n, 1 << 24))
+        if not chunk:
+            raise ValueError("the file is shorter than its header says")
+        dst.write(chunk)
+        n -= len(chunk)
+
+
+def unpack_single(path, vision=True):
+    """A one-file model -> the folder with its parts as the engine loads them (written once, to the cache), and its quality."""
+    h = gguf_header(path)
+    quality = _kv_get(h, "single.quality")
+    st = os.stat(path)
+    root = os.path.join(cache_dir(), "parts")
+    folder = os.path.join(root, f"{os.path.basename(path)[:-5]}-{st.st_size:x}-p{st.st_mtime_ns:x}")
+    names = dict(GGUF, adapter=ADAPTERS[quality])
+    todo = [p for p in PART_PREFIX if (vision or p != "mmproj") and not os.path.exists(os.path.join(folder, names[p]))]
+    if not todo:
+        return folder, quality
+    if os.path.isdir(root):                               # parts of an older copy of the same file
+        import shutil
+        for d in os.listdir(root):
+            if d.startswith(os.path.basename(path)[:-5] + "-") and "-p" in d and os.path.join(root, d) != folder:
+                shutil.rmtree(os.path.join(root, d), ignore_errors=True)
+    os.makedirs(folder, exist_ok=True)
+    print(f"teveration: unpacking {os.path.basename(path)} (once)", file=sys.stderr, flush=True)
+    others = tuple(v for v in PART_PREFIX.values() if v)
+    with open(path, "rb") as src:
+        for part in todo:
+            pre, kpre = PART_PREFIX[part], f"part.{part}."
+            if part == "backbone":
+                kv = [(k, r) for k, r in h["kv"] if not k.startswith(("part.", "single."))]
+                tensors = [t for t in h["tensors"] if not t[0].startswith(others)]
+            else:
+                kv = [(k[len(kpre):], r) for k, r in h["kv"] if k.startswith(kpre)]
+                tensors = [t for t in h["tensors"] if t[0].startswith(pre)]
+            start, size = _kv_get(h, f"single.{part}.offset"), _kv_get(h, f"single.{part}.size")
+            tmp = os.path.join(folder, names[part] + ".part")
+            with open(tmp, "wb") as f:
+                _gguf_write_head(f, h["version"], kv, [(n[len(pre):], r, o - start) for n, r, o in tensors], h["align"])
+                _copy(src, f, h["data"] + start, size)
+            os.replace(tmp, os.path.join(folder, names[part]))
+    return folder, quality
 
 
 def local_model(path):
     """path if it is a folder that already holds the GGUF files (a clone or snapshot of the repository), else None"""
-    return path if path and os.path.isdir(path) and os.path.exists(os.path.join(path, GGUF["backbone"])) else None
+    if path and os.path.isdir(path) and (os.path.exists(os.path.join(path, GGUF["backbone"])) or any(os.path.exists(os.path.join(path, n)) for n in SINGLE.values())):
+        return path
+    return path if path and os.path.isfile(path) and path.endswith(".gguf") else None
 
 
 def _lib_name():
@@ -170,11 +328,12 @@ def _as_images(x, size=None):
 
 class Teveration:
     def __init__(self, model=None, device="auto", threads=0, vision=True, quality="balanced", lib=None):
-        """model: folder with the GGUF files (default: download to the cache); device: auto, cuda, vulkan or cpu;
-        vision: load the vision tower too (needed for image_to_image and dense_predict, about 0.4 GB);
-        quality: small (2.6 GB in total), balanced (2.8 GB) or high (3.1 GB): the precision of the low-rank path"""
+        """model: a Teveration-1-<quality>.gguf file or a folder with one (default: download to the cache); device: auto, cuda,
+        vulkan or cpu; vision: load the vision tower too (needed for image_to_image and dense_predict, about 0.4 GB);
+        quality: small (2.6 GB), balanced (2.8 GB) or high (3.1 GB): the precision of the low-rank path. A file given as
+        model decides the quality itself."""
         assert quality in ADAPTERS, f"quality must be one of {tuple(ADAPTERS)}"
-        self.folder = find_model(model, vision, quality)
+        self.folder, quality = resolve_model(model, vision, quality)
         self.quality = quality
         self.lib = L = self._open(lib, device)
         c, u8p, i32p, f32p = ctypes.c_char_p, ctypes.POINTER(ctypes.c_uint8), ctypes.POINTER(ctypes.c_int32), ctypes.POINTER(ctypes.c_float)
@@ -305,4 +464,4 @@ class Teveration:
 
 
 def info():
-    return json.dumps({"version": VERSION, "engine": engine_variant(), "cache": cache_dir(), "files": GGUF, "adapters": ADAPTERS}, indent=1)
+    return json.dumps({"version": VERSION, "engine": engine_variant(), "cache": cache_dir(), "files": SINGLE}, indent=1)

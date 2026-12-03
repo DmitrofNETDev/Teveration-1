@@ -135,18 +135,25 @@ Four nodes (loader, text to image, image to image, dense prediction). Install an
 ### Command line and server, without Python
 
 Download the engine archive for your machine from the
-[release](https://github.com/DmitrofNETDev/Teveration-1/releases) and the GGUF files from Hugging Face into one folder.
+[release](https://github.com/DmitrofNETDev/Teveration-1/releases) and one model file from
+[Hugging Face](https://huggingface.co/DmitrofNET/Teveration-1): `Teveration-1-small.gguf` (2.59 GB),
+`Teveration-1-balanced.gguf` (2.79 GB) or `Teveration-1-high.gguf` (3.08 GB). GitHub limits release files to 2 GiB, so the
+model files are on Hugging Face only.
 
 ```bash
-teveration t2i --model models --prompt "A lighthouse on a rocky cliff under a stormy sky." --seed 0
-teveration i2i --model models --task ghibli --source photo.jpg
-teveration dense --model models --image room.png
-teveration serve --model models --port 8188
+teveration t2i --model Teveration-1-balanced.gguf --prompt "A lighthouse on a rocky cliff under a stormy sky." --seed 0
+teveration i2i --model Teveration-1-balanced.gguf --task ghibli --source photo.jpg
+teveration dense --model Teveration-1-balanced.gguf --image room.png
+teveration serve --model Teveration-1-balanced.gguf --port 8188
 ```
+
+The executable reads the one-file models from engine version 1.0.1 on. The 1.0.0 archives take a folder with the four
+parts instead: `python -m teveration download` prints it. On first use the file's parts are written to the cache
+(`~/.cache/teveration/parts`, the same size again on disk).
 
 `teveration serve` speaks the OpenAI images API (`POST /v1/images/generations`, `/v1/images/edits`) and the
 AUTOMATIC1111 `txt2img` call, so Open WebUI and other front ends can use it as their image backend.
-`--quality small|balanced|high` picks the variant, `--cpu` keeps it off the GPU.
+`--model` also takes a folder that holds the files; there `--quality small|balanced|high` picks one. `--cpu` keeps it off the GPU.
 
 ### From C or any other language
 
@@ -155,7 +162,10 @@ image, dense prediction.
 
 ## What is inside
 
-| File | Size | Content |
+The model is one GGUF file per quality: `Teveration-1-small.gguf`, `Teveration-1-balanced.gguf`, `Teveration-1-high.gguf`.
+Each holds four parts, which `build/gguf_single.py` packs and the engine unpacks ([docs/FORMAT.md](docs/FORMAT.md)):
+
+| Part | Size | Content |
 |---|---|---|
 | `Teveration-1-backbone-PTQ1_0.gguf` | 0.95 GB | the language model: 200 ternary matrices and the ternary token embedding (PrismML's Ternary Bonsai 2 4B, 1.75 bits per weight), with Qwen3.5-4B's own small full-precision tensors |
 | `Teveration-1-adapter-Q6_mix.gguf` | 0.75 GB | a rank-512 low-rank path for each of the 200 matrices, re-fitted to the ternary base. Also as `Q4_0` (0.55 GB, small) and `Q8_0` (1.04 GB, high) |

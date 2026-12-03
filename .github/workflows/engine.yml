@@ -117,7 +117,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p model
-          for f in Teveration-1-backbone-PTQ1_0.gguf Teveration-1-image-Q4_0.gguf Teveration-1-adapter-Q6_mix.gguf; do
+          export TEVERATION_HOME="$PWD/model/cache"
+          for f in Teveration-1-balanced.gguf; do
             if ! curl -sSfL --retry 5 -o "model/$f" "$MODEL_URL/$f"; then
               echo "::error title=selftest ${{ matrix.name }}::$f could not be downloaded from $MODEL_URL"
               exit 1

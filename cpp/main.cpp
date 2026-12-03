@@ -8,11 +8,13 @@
 //   teveration probe --model DIR --ref DIR [--repeat N [--alternate]]     (parity against tensors dumped from the PyTorch
 //                                                  model, and whether repeated runs give the same bits)
 //
-// --model DIR holds the GGUF files (backbone, adapter, image, mmproj); each can also be given on its own with
-// --backbone / --adapter / --image-gguf / --mmproj. --quality small|balanced|high picks the adapter file (default balanced).
+// --model is a one-file model (Teveration-1-small / -balanced / -high.gguf) or a folder that holds one; --quality
+// small|balanced|high picks the file in a folder (default balanced). A folder with the four parts (backbone, adapter, image,
+// mmproj) works too, and each part can be given on its own with --backbone / --adapter / --image-gguf / --mmproj.
 // --cpu keeps everything off the GPU, --threads N sets the CPU threads, --verbose shows the loaders' log.
 #include "png.h"
 #include "runtime.h"
+#include "single.h"
 #include "util.h"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -106,7 +108,21 @@ static std::string find_gguf(const std::string & dir, const std::string & part) 
 
 static Options options(const Args & a, bool need_vision) {
     Options o;
-    const std::string dir = a.get("model");
+    std::string dir = a.get("model");
+    // a one-file model: --model FILE, or a folder that holds Teveration-1-<quality>.gguf and not the four parts
+    std::string one = fs::is_regular_file(dir) ? dir : "";
+    if (one.empty() && find_gguf(dir, "backbone").empty() && !a.has("backbone")) one = find_single(dir, a.get("quality", "balanced"));
+    if (!one.empty()) {
+        const SingleParts s = unpack_single(one, need_vision);
+        o.backbone = s.backbone;
+        o.adapter = s.adapter;
+        o.image = s.image;
+        o.mmproj = s.mmproj;
+        o.verbose = a.has("verbose");
+        o.gpu = !a.has("cpu");
+        o.threads = atoi(a.get("threads", "0").c_str());
+        return o;
+    }
     o.backbone = a.get("backbone", find_gguf(dir, "backbone"));
     // three adapter files: small (Q4_0), balanced (Q6_mix, the default) and high (Q8_0); --quality picks one
     static const std::map<std::string, std::string> quality = {{"small", "adapter-Q4_0"}, {"balanced", "adapter-Q6_mix"}, {"high", "adapter-Q8_0"}};
@@ -119,7 +135,7 @@ static Options options(const Args & a, bool need_vision) {
     o.mmproj = need_vision ? a.get("mmproj", find_gguf(dir, "mmproj")) : "";
     o.gpu = !a.has("cpu");
     o.threads = atoi(a.get("threads", "0").c_str());
-    if (o.backbone.empty() || o.adapter.empty() || o.image.empty()) fail("give --model DIR with the backbone, adapter and image GGUF files");
+    if (o.backbone.empty() || o.adapter.empty() || o.image.empty()) fail("give --model: a Teveration-1-<quality>.gguf file, or a folder with one");
     if (need_vision && o.mmproj.empty()) fail("this task needs the vision tower: no mmproj GGUF in --model");
     return o;
 }
@@ -340,6 +356,9 @@ int main(int argc, char ** argv) {
         if (a.cmd == "serve") {
             Options o = options(a, false);
             o.mmproj = a.get("mmproj", find_gguf(a.get("model"), "mmproj"));      // optional: without it only text-to-image is served
+            if (o.mmproj.empty()) {
+                try { o.mmproj = options(a, true).mmproj; } catch (const std::exception &) {}
+            }
             m.load(o);
             fprintf(stderr, "loaded in %.1f s (image part on %s)\n", now_s() - t0, m.net.backend_name().c_str());
             return serve(m, a.get("host", "127.0.0.1"), atoi(a.get("port", "8188").c_str()));

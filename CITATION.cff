@@ -4,7 +4,7 @@ title: "Teveration 1: a ternary-backbone GGUF build of the Jeveration image mode
 type: software
 authors:
   - name: "DmitrofNET"
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-03"
 url: "https://github.com/DmitrofNETDev/Teveration-1"
 repository-code: "https://github.com/DmitrofNETDev/Teveration-1"

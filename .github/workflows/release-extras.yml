@@ -3,8 +3,7 @@ name: release extras
 #   notes  the text of each release, from docs/releases/<tag>.md
 #   macos  the macOS archive of the latest release. Apple-silicon runners are often not free when a tag is pushed and the
 #          job is dropped after 15 minutes, so this workflow tries again every hour until the archive is attached. It
-#          asks for several runner images at once; the Intel one cross-compiles for arm64 and cannot run what it builds,
-#          so its archive is only used when no Apple-silicon runner has delivered one.
+#          asks for several runner images at once; whichever gets a runner builds and tests it.
 on:
   push:
     branches: ["main"]
@@ -65,7 +64,6 @@ jobs:
           - {os: macos-15}
           - {os: macos-26}
           - {os: macos-latest}
-          - {os: macos-15-intel, cross: true}
     runs-on: ${{ matrix.os }}
     name: macos-arm64-metal (${{ matrix.os }})
     timeout-minutes: 120

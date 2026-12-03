@@ -152,7 +152,7 @@ Rows from the top: original, small, balanced, high. Columns are requests spread 
 | NVIDIA GPUs (CUDA 12), Windows and Linux | measured here on an RTX 4070, every feature |
 | CPU only, Windows, Linux, macOS | measured here on Windows; the Linux and macOS builds run the self-test in CI |
 | AMD and Intel GPUs (Vulkan), Windows and Linux | built in CI; the Vulkan code path runs the self-test in CI on a software driver. **Not yet run on an AMD card**: reports welcome |
-| Apple Silicon (Metal) | built in CI, not yet run on a Mac GPU |
+| Apple Silicon (Metal) | self-test passes in CI on a virtual Metal GPU; not yet run on a real Mac |
 | Python, `diffusers`, `transformers`, ComfyUI, HTTP (OpenAI images API) | tested here, see [Use it](#use-it) |
 | Ollama, LM Studio | **no.** They are text-chat runtimes: they cannot return a picture from any model, and they cannot load the ternary tensor type. Point their front ends, or Open WebUI, at `teveration serve` instead |
 | Stock llama.cpp | no: the backbone uses PrismML's ternary tensor type. The engine here is built on PrismML's fork |

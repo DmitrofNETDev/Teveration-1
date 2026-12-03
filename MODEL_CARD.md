@@ -139,7 +139,7 @@ models from engine version 1.0.1 on.
 | NVIDIA GPUs (CUDA 12), Windows and Linux | measured on an RTX 4070, every feature |
 | CPU only | measured on Windows; the Linux and macOS builds run a self-test in CI |
 | AMD and Intel GPUs (Vulkan) | built in CI and self-tested there on a software Vulkan driver. Not yet run on an AMD card |
-| Apple Silicon (Metal) | built in CI, not yet run on a Mac GPU |
+| Apple Silicon (Metal) | self-test passes in CI on a virtual Metal GPU; not yet run on a real Mac |
 
 ## Evaluation
 

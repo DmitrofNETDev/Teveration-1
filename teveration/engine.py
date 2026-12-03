@@ -19,7 +19,7 @@ import zipfile
 
 import numpy as np
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 HF_REPO = "DmitrofNET/Teveration-1"
 GH_RELEASE = f"https://github.com/DmitrofNETDev/Teveration-1/releases/download/v{VERSION}/"
 GGUF = {"backbone": "Teveration-1-backbone-PTQ1_0.gguf", "image": "Teveration-1-image-Q4_0.gguf", "mmproj": "Teveration-1-mmproj-Q8_0.gguf"}

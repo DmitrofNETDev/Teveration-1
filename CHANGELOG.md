@@ -11,7 +11,8 @@
 - **One file per model.** `Teveration-1-small.gguf`, `Teveration-1-balanced.gguf` and `Teveration-1-high.gguf` each hold
   the whole model (`build/gguf_single.py`, layout in `docs/FORMAT.md`). Hugging Face carries these three files in place
   of the six part files. The Python package, the `diffusers` and `transformers` classes and the ComfyUI nodes download
-  and load them with the 1.0.0 engine archives.
+  and load them; the package downloads the 1.0.1 engine archive for the machine on first use. A macOS (Metal) archive
+  is attached to this release.
 - **Engine.** `teveration --model FILE.gguf` and the C function `tev_load_file` read the one-file models.
 
 ## 1.0.0 (2026-12-03)

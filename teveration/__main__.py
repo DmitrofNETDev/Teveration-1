@@ -79,6 +79,7 @@ def main():
     if a.cmd == "webui":
         import time
         from . import webui
+        webui.quiet((2,))                              # no engine messages; the only line printed is the page's address
         t0 = time.time()
         tev = Teveration(a.model, a.device, quality=a.quality)
         webui.serve(tev, a.host, a.port, time.time() - t0)

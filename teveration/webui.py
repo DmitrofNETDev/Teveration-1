@@ -3,6 +3,10 @@
     python -m teveration webui [--port 7860] [--host 127.0.0.1]
 
 Only the standard library, NumPy and Pillow are used. The page talks to three calls: POST /api/t2i, /api/i2i, /api/dense.
+
+Nothing is kept. The server writes no log and no file: prompts and pictures exist in memory only for the length of a
+request, and the one line it prints is its address. The page stores nothing in the browser (no cookies, no local storage,
+responses are marked no-store), so results are gone when the tab is closed, unless you saved them with "Save".
 """
 import base64
 import io
@@ -83,7 +87,7 @@ figcaption a { color:var(--accent); text-decoration:none; }
   <button class="go" id="go">Generate</button><div id="msg"></div>
   <input type="file" id="file" accept="image/*" hidden>
  </section>
- <section><div id="empty">Results appear here. Pictures are 512 × 512.</div><div id="out"></div></section>
+ <section><div id="empty">Results appear here. Pictures are 512 × 512. Nothing is saved or logged: prompts and pictures exist only in this tab and are gone when you close it, unless you press Save.</div><div id="out"></div></section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -167,6 +171,19 @@ def _dense_views(r, pic):
     return seg, np.stack([depth] * 3, -1), normal
 
 
+def quiet(streams=(1, 2)):
+    """send the process's output (the engine's included) to nowhere"""
+    import os
+    import sys
+    null = os.open(os.devnull, os.O_WRONLY)
+    for fd in streams:
+        try:
+            (sys.stdout, sys.stderr)[fd - 1].flush()
+            os.dup2(null, fd)
+        except (OSError, ValueError):
+            pass
+
+
 def serve(tev, host="127.0.0.1", port=7860, load_s=0.0):
     lock = threading.Lock()                                  # the engine answers one request at a time
 
@@ -201,6 +218,7 @@ def serve(tev, host="127.0.0.1", port=7860, load_s=0.0):
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
             self.wfile.write(data)
 
@@ -232,8 +250,13 @@ def serve(tev, host="127.0.0.1", port=7860, load_s=0.0):
         def log_message(self, *args):
             pass
 
-    httpd = ThreadingHTTPServer((host, port), Handler)
+    class Quiet(ThreadingHTTPServer):
+        def handle_error(self, request, client_address):     # no traceback of a dropped connection either
+            pass
+
+    httpd = Quiet((host, port), Handler)
     print(f"teveration: web page on http://{'127.0.0.1' if host in ('0.0.0.0', '') else host}:{port}  (Ctrl+C stops it and frees the GPU)", flush=True)
+    quiet()                                                  # from here on the process prints nothing
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

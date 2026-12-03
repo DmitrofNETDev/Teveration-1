@@ -5,7 +5,7 @@
 depth, colorization, three styles) and dense prediction (segmentation, depth, surface normals). Built without any
 retraining.
 
-- Model files: [Hugging Face, DmitrofNET/Teveration-1](https://huggingface.co/DmitrofNET/Teveration-1)
+- Model: one GGUF file, on [Hugging Face, DmitrofNET/Teveration-1](https://huggingface.co/DmitrofNET/Teveration-1). Start at [Quick start](#quick-start)
 - Engine builds for Windows, Linux and macOS: [Releases](https://github.com/DmitrofNETDev/Teveration-1/releases)
 - Original model: [linlinlinlinsdada/Jeveration](https://huggingface.co/linlinlinlinsdada/Jeveration), [paper](https://arxiv.org/abs/2611.24738)
 
@@ -14,6 +14,47 @@ retraining.
 Left of each pair: the original Jeveration (19.1 GB, PyTorch). Right: Teveration 1 balanced (2.79 GB, its own engine),
 same prompt, same random state, same sampling draw. These are the first 8 of the 32 benchmark pictures, not a
 selection; the rest are in [`benchmarks/results/`](benchmarks/results).
+
+## Quick start
+
+The whole model is **one GGUF file**. There are three sizes; each one does everything (text-to-image, image-to-image,
+segmentation, depth, normals). Bigger is slightly closer to the original.
+
+| File | Download | GPU memory in use |
+|---|---|---|
+| [Teveration-1-small.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-small.gguf?download=true) | 2.59 GB | 3.6 GB |
+| [**Teveration-1-balanced.gguf**](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-balanced.gguf?download=true) (default) | 2.79 GB | 3.7 GB |
+| [Teveration-1-high.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-high.gguf?download=true) | 3.08 GB | 4.0 GB |
+
+**With Python** (the file and the engine for your machine are downloaded on first use; no PyTorch needed):
+
+```bash
+pip install git+https://github.com/DmitrofNETDev/Teveration-1
+python -m teveration t2i "A lighthouse on a rocky cliff under a stormy sky."     # writes out/t2i_000.png
+python -m teveration serve                                                         # keeps the model loaded, see below
+```
+
+**Without Python:** take the engine archive for your machine from the
+[release](https://github.com/DmitrofNETDev/Teveration-1/releases), download one file from the table, then:
+
+```bash
+teveration t2i --model Teveration-1-balanced.gguf --prompt "A lighthouse on a rocky cliff under a stormy sky."
+teveration serve --model Teveration-1-balanced.gguf
+```
+
+What to expect:
+
+- **Loading.** The file is read straight into GPU memory once, in about 3 seconds. Nothing is unpacked or converted,
+  and the weights take the same space on the GPU as on disk. The rest of the GPU memory in the table is working memory.
+- **It stays loaded** for as long as the program runs: `serve`, a `Teveration()` object in Python, a ComfyUI session.
+  A one-shot command such as `t2i` loads, writes its pictures and frees the GPU again.
+- **Speed.** About 0.2 s per 512 px picture on an RTX 4070.
+- **No GPU?** Add `--device cpu` (Python) or `--cpu` (executable): about 9 s per picture and 4.2 GB of RAM.
+- **Another size?** `--quality small` or `--quality high` with Python; with the executable, give that file to `--model`.
+- **A picture server?** `serve` speaks the OpenAI images API on `http://127.0.0.1:8188`, so Open WebUI and similar front
+  ends can use it. Ollama and LM Studio cannot run this model: they are text-chat programs.
+
+More ways to run it (diffusers, transformers, ComfyUI, C) are under [Use it](#use-it).
 
 ## Numbers
 
@@ -126,6 +167,8 @@ engine build for the machine on first use.
 ```bash
 pip install git+https://github.com/DmitrofNETDev/Teveration-1
 ```
+
+The object below keeps the model on the GPU until `tev.close()` or the end of the program.
 
 ```python
 from teveration import Teveration

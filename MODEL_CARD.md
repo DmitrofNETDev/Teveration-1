@@ -37,21 +37,35 @@ draw. These are the first 8 of the 32 benchmark pictures, not a selection.
 
 ## Files
 
-One file is the whole model, every feature included. Pick one:
+One file is the whole model, every feature included. Pick one; bigger is slightly closer to the original.
 
-| File | Size | Quality |
-|---|---|---|
-| [Teveration-1-small.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-small.gguf?download=true) | 2.59 GB | small: the low-rank path in 4 bits |
-| [Teveration-1-balanced.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-balanced.gguf?download=true) | 2.79 GB | **balanced** (default): the low-rank path in 8 and 4 bits |
-| [Teveration-1-high.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-high.gguf?download=true) | 3.08 GB | high: the low-rank path in 8 bits |
+| File | Download | GPU memory in use | |
+|---|---|---|---|
+| [Teveration-1-small.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-small.gguf?download=true) | 2.59 GB | 3.6 GB | the low-rank path in 4 bits |
+| [**Teveration-1-balanced.gguf**](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-balanced.gguf?download=true) | 2.79 GB | 3.7 GB | the default: the low-rank path in 8 and 4 bits |
+| [Teveration-1-high.gguf](https://huggingface.co/DmitrofNET/Teveration-1/resolve/main/Teveration-1-high.gguf?download=true) | 3.08 GB | 4.0 GB | the low-rank path in 8 bits |
+
+Quickest way to a picture (downloads the file and the engine for your machine; no PyTorch needed):
+
+```bash
+pip install git+https://github.com/DmitrofNETDev/Teveration-1
+python -m teveration t2i "A lighthouse on a rocky cliff under a stormy sky."     # writes out/t2i_000.png
+python -m teveration serve                                                         # keeps the model loaded: OpenAI images API on port 8188
+```
+
+- The file is read straight into GPU memory once, in about 3 seconds, and the weights take the same space there as on
+  disk. The rest of the GPU memory in the table is working memory.
+- It stays loaded for as long as the program runs (`serve`, a Python object, a ComfyUI session). A one-shot command
+  loads, writes its pictures and frees the GPU again.
+- About 0.2 s per 512 px picture on an RTX 4070. Without a GPU: `--device cpu`, about 9 s per picture.
 
 The three differ only in the precision of the low-rank path. Each holds the ternary language model (1.75 bits per
 weight), the low-rank path, the image head, dense heads, decoder and CLIP text tower, and the vision tower. The original
 stack (Qwen3.5-4B, `jeveration.pt`, two decoders, CLIP, TA-TiTok) is 19.08 GB.
 
-You do not have to download by hand: every route below fetches the file it needs. Engine 1.0.1 reads the file in
-place and puts each part on the GPU once; nothing is unpacked. (The 1.0.0 engine archives cannot; with them the
-Python package writes the four parts to `~/.cache/teveration/parts` first.)
+You do not have to download by hand: every route below fetches the file it needs. Memory and load time above are for
+engine 1.0.1, which reads the file in place. (With the 1.0.0 engine archives the Python package first writes the
+file's four parts to `~/.cache/teveration/parts`, and GPU memory is about 1 GB higher.)
 
 These GGUF files need the **Teveration engine**. The backbone uses PrismML's ternary tensor type and the image part is
 an architecture of its own, so stock llama.cpp, Ollama and LM Studio cannot load them (and, being text-chat runtimes,

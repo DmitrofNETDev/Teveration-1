@@ -48,12 +48,13 @@ def _download(url, path, what):
     os.replace(tmp, path)
 
 
-def resolve_model(model=None, vision=True, quality="balanced"):
-    """-> (folder with the model's parts, quality). model: a one-file model (Teveration-1-<quality>.gguf), a folder that holds
-    one, a folder with the four parts, or None: then the one-file model of this quality is downloaded from Hugging Face."""
+def locate_model(model=None, vision=True, quality="balanced"):
+    """-> (path, quality): the one-file model, or a folder with the four parts. model: a one-file model
+    (Teveration-1-<quality>.gguf), a folder that holds one, a folder with the four parts, or None: then the one-file model of
+    this quality is downloaded from Hugging Face."""
     model = model or os.environ.get("TEVERATION_MODEL")
     if model and os.path.isfile(model):
-        return unpack_single(model, vision)
+        return model, _kv_get(gguf_header(model), "single.quality") or quality
     if model and os.path.isdir(model):
         names = [n for k, n in list(GGUF.items()) + [("adapter", ADAPTERS[quality])] if vision or k != "mmproj"]
         if all(os.path.exists(os.path.join(model, n)) for n in names):
@@ -61,13 +62,27 @@ def resolve_model(model=None, vision=True, quality="balanced"):
     if model is None:
         try:                                   # the standard Hugging Face cache, shared with every other tool
             from huggingface_hub import hf_hub_download
-            return unpack_single(hf_hub_download(HF_REPO, SINGLE[quality]), vision)
+            return hf_hub_download(HF_REPO, SINGLE[quality]), quality
         except ImportError:
             model = os.path.join(cache_dir(), "model")
     path = os.path.join(model, SINGLE[quality])
     if not os.path.exists(path):
         _download(f"https://huggingface.co/{HF_REPO}/resolve/main/{SINGLE[quality]}", path, SINGLE[quality])
-    return unpack_single(path, vision)
+    return path, quality
+
+
+def resolve_model(model=None, vision=True, quality="balanced"):
+    """-> (folder with the model's four parts, quality): for engines older than 1.0.1, which cannot read a one-file model in
+    place. The parts of a one-file model are written to the cache."""
+    path, quality = locate_model(model, vision, quality)
+    return (path, quality) if os.path.isdir(path) else unpack_single(path, vision)
+
+
+def reads_single(lib):
+    """True when this engine library reads one-file models in place (1.0.1 on)"""
+    import mmap
+    with open(lib, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+        return m.find(b"tev_load_file") >= 0
 
 
 def find_model(folder=None, vision=True, quality="balanced"):
@@ -333,8 +348,7 @@ class Teveration:
         quality: small (2.6 GB), balanced (2.8 GB) or high (3.1 GB): the precision of the low-rank path. A file given as
         model decides the quality itself."""
         assert quality in ADAPTERS, f"quality must be one of {tuple(ADAPTERS)}"
-        self.folder, quality = resolve_model(model, vision, quality)
-        self.quality = quality
+        self.path, self.quality = locate_model(model, vision, quality)
         self.lib = L = self._open(lib, device)
         c, u8p, i32p, f32p = ctypes.c_char_p, ctypes.POINTER(ctypes.c_uint8), ctypes.POINTER(ctypes.c_int32), ctypes.POINTER(ctypes.c_float)
         L.tev_load.restype = ctypes.c_void_p
@@ -350,8 +364,16 @@ class Teveration:
         L.tev_dense_predict.argtypes = [ctypes.c_void_p, u8p, ctypes.c_int, ctypes.c_int, u8p, f32p, f32p]
         L.tev_decode.argtypes = [ctypes.c_void_p, i32p, c, u8p]
         L.tev_decode_source.argtypes = [ctypes.c_void_p, i32p, u8p, c, c, u8p]
-        p = lambda key: os.path.join(self.folder, ADAPTERS[quality] if key == "adapter" else GGUF[key]).encode()  # noqa: E731
-        self.h = L.tev_load(p("backbone"), p("adapter"), p("image"), p("mmproj") if vision else None, 0 if device == "cpu" else 1, int(threads))
+        gpu = 0 if device == "cpu" else 1
+        if os.path.isfile(self.path) and hasattr(L, "tev_load_file"):      # read in place: nothing is unpacked
+            L.tev_load_file.restype = ctypes.c_void_p
+            L.tev_load_file.argtypes = [c, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+            self.folder = os.path.dirname(self.path)
+            self.h = L.tev_load_file(self.path.encode(), int(bool(vision)), gpu, int(threads))
+        else:                                                              # a folder with the parts, or an engine before 1.0.1
+            self.folder, quality = resolve_model(self.path, vision, self.quality)
+            p = lambda key: os.path.join(self.folder, ADAPTERS[quality] if key == "adapter" else GGUF[key]).encode()  # noqa: E731
+            self.h = L.tev_load(p("backbone"), p("adapter"), p("image"), p("mmproj") if vision else None, gpu, int(threads))
         if not self.h:
             raise RuntimeError("teveration: " + L.tev_last_error().decode(errors="replace"))
         self.backend = L.tev_backend(self.h).decode()

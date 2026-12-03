@@ -1,6 +1,7 @@
 #include "backbone.h"
 #include "util.h"
 
+#include "gguf.h"
 #include "llama-adapter.h"          // internal header of llama.cpp: the adapter's tensors
 
 #include <algorithm>
@@ -76,7 +77,8 @@ static void adapter_to_f16(llama_adapter_lora * ad) {
     }
 }
 
-void Backbone::load(const std::string & model_path, const std::string & adapter_path, int n_gpu_layers, int n_threads) {
+void Backbone::load(const std::string & model_path, const std::string & adapter_path, int n_gpu_layers, int n_threads, bool one_file) {
+    gguf_set_part(one_file ? "backbone" : "");
     llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = n_gpu_layers < 0 ? 999 : n_gpu_layers;
     model = llama_model_load_from_file(model_path.c_str(), mp);
@@ -103,7 +105,9 @@ void Backbone::load(const std::string & model_path, const std::string & adapter_
     if (!ctx) fail("cannot create the backbone context");
 
     if (!adapter_path.empty()) {
+        gguf_set_part(one_file ? "adapter" : "");
         lora = llama_adapter_lora_init(model, adapter_path.c_str());
+        gguf_set_part("");
         if (!lora) fail("cannot load the adapter " + adapter_path);
         adapter_to_f16(lora);
         float scale = 1.0f;

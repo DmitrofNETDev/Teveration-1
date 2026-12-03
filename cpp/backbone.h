@@ -26,7 +26,7 @@ struct Backbone {
     int n_embd = 0;
 
     // n_gpu_layers: -1 = everything on the GPU when there is one, 0 = CPU only
-    void load(const std::string & model_path, const std::string & adapter_path, int n_gpu_layers, int n_threads);
+    void load(const std::string & model_path, const std::string & adapter_path, int n_gpu_layers, int n_threads, bool one_file = false);
     ~Backbone();
 
     std::vector<llama_token> tokenize(const std::string & text) const;

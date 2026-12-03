@@ -56,10 +56,26 @@ tev_model * tev_load(const char * backbone, const char * adapter, const char * i
 }
 
 tev_model * tev_load_file(const char * model, int vision, int use_gpu, int threads) {
-    SingleParts s;
-    const int rc = guarded([&] { s = unpack_single(model ? model : "", vision != 0); });
-    if (rc != 0) return nullptr;
-    return tev_load(s.backbone.c_str(), s.adapter.c_str(), s.image.c_str(), vision ? s.mmproj.c_str() : nullptr, use_gpu, threads);
+    tev_model * h = nullptr;
+    const int rc = guarded([&] {
+        const std::string path = model ? model : "";
+        if (!is_single(path)) fail(path + " is not a one-file Teveration model");
+        h = new tev_model();
+        Options o;
+        o.backbone = o.adapter = o.image = path;
+        o.mmproj = vision ? path : "";
+        o.one_file = true;
+        o.gpu = use_gpu != 0;
+        o.threads = threads;
+        h->m.load(o);
+        h->backend = h->m.net.backend_name();
+        for (size_t i = 0; i < h->m.net.dense_classes.size(); i++) h->classes += (i ? "\n" : "") + h->m.net.dense_classes[i];
+    });
+    if (rc != 0) {
+        delete h;
+        return nullptr;
+    }
+    return h;
 }
 
 void tev_free(tev_model * m) { delete m; }

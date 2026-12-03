@@ -60,13 +60,16 @@ def main():
         print(engine.info())
         return
     if a.cmd == "download":
-        folder = engine.find_model(a.model, True, a.quality)
+        folder = engine.locate_model(a.model, True, a.quality)[0]
         lib = engine.find_library(a.device)
         print(f"model:  {folder}\nengine: {lib}")
         return
     if a.cmd == "serve":
-        folder, quality = engine.resolve_model(a.model, True, a.quality)
-        exe = os.path.join(os.path.dirname(engine.find_library(a.device)), "teveration.exe" if os.name == "nt" else "teveration")
+        lib = engine.find_library(a.device)
+        folder, quality = engine.locate_model(a.model, True, a.quality)
+        if not engine.reads_single(lib):                 # an engine before 1.0.1 takes the four parts
+            folder, quality = engine.resolve_model(folder, True, quality)
+        exe = os.path.join(os.path.dirname(lib), "teveration.exe" if os.name == "nt" else "teveration")
         cmd = [exe, "serve", "--model", folder, "--quality", quality, "--host", a.host, "--port", str(a.port)] + (["--cpu"] if a.device == "cpu" else [])
         sys.exit(subprocess.call(cmd))
     from PIL import Image

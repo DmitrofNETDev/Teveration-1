@@ -113,11 +113,10 @@ static Options options(const Args & a, bool need_vision) {
     std::string one = fs::is_regular_file(dir) ? dir : "";
     if (one.empty() && find_gguf(dir, "backbone").empty() && !a.has("backbone")) one = find_single(dir, a.get("quality", "balanced"));
     if (!one.empty()) {
-        const SingleParts s = unpack_single(one, need_vision);
-        o.backbone = s.backbone;
-        o.adapter = s.adapter;
-        o.image = s.image;
-        o.mmproj = s.mmproj;
+        if (!is_single(one)) fail(one + " is not a one-file Teveration model");
+        o.backbone = o.adapter = o.image = one;                  // each loader reads its own part of the file, nothing is unpacked
+        o.mmproj = need_vision ? one : "";
+        o.one_file = true;
         o.verbose = a.has("verbose");
         o.gpu = !a.has("cpu");
         o.threads = atoi(a.get("threads", "0").c_str());

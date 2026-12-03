@@ -1,6 +1,7 @@
 #include "runtime.h"
 #include "util.h"
 
+#include "gguf.h"
 #include "clip.h"
 #include "clip-impl.h"
 #include "mtmd.h"
@@ -138,6 +139,22 @@ static void quiet_log(ggml_log_level level, const char * text, void *) {
     if (level >= GGML_LOG_LEVEL_ERROR) fputs(text, stderr);
 }
 
+// After loading on a GPU the weights live in its memory. What the loaders touched on the host (pages of the model file,
+// read buffers) is handed back to the system here, so the process does not keep a second copy of the model in RAM.
+#ifdef _WIN32
+extern "C" __declspec(dllimport) void * __stdcall GetCurrentProcess(void);
+extern "C" __declspec(dllimport) int __stdcall SetProcessWorkingSetSize(void * process, size_t min_size, size_t max_size);
+#elif defined(__GLIBC__)
+#include <malloc.h>
+#endif
+static void release_host_memory() {
+#ifdef _WIN32
+    SetProcessWorkingSetSize(GetCurrentProcess(), (size_t) -1, (size_t) -1);
+#elif defined(__GLIBC__)
+    malloc_trim(0);
+#endif
+}
+
 void Teveration::load(const Options & o) {
     opt = o;
     if (!opt.verbose) {
@@ -146,9 +163,12 @@ void Teveration::load(const Options & o) {
     }
     if (opt.threads <= 0) opt.threads = std::max(1u, std::thread::hardware_concurrency() / 2);
     llama_backend_init();
+    // a one-file model: every loader reads its own part of the same file (gguf_set_part, cpp/patches)
+    gguf_set_part(opt.one_file ? "image" : "");
     net.load(opt.image, opt.gpu, opt.threads);
+    gguf_set_part("");
     bpe.init(net.clip_vocab, net.clip_merges);
-    bb.load(opt.backbone, opt.adapter, opt.gpu ? -1 : 0, opt.threads);
+    bb.load(opt.backbone, opt.adapter, opt.gpu ? -1 : 0, opt.threads, opt.one_file);
     if (bb.n_embd != net.hidden) fail("the backbone and the image file do not belong together");
     if (!opt.mmproj.empty()) {
         clip_context_params cp = {};
@@ -157,9 +177,12 @@ void Teveration::load(const Options & o) {
         cp.flash_attn_type = fa && atoi(fa) != 0 ? CLIP_FLASH_ATTN_TYPE_AUTO : CLIP_FLASH_ATTN_TYPE_DISABLED;
         cp.warmup = false;
         cp.image_max_tokens = 432;              // 576 x 768 at most (dense prediction): no buffers for larger pictures
+        gguf_set_part(opt.one_file ? "mmproj" : "");
         vision = clip_init(opt.mmproj.c_str(), cp).ctx_v;
+        gguf_set_part("");
         if (!vision) fail("cannot load the vision tower " + opt.mmproj);
     }
+    if (opt.gpu && net.backend_name() != "CPU") release_host_memory();
 }
 
 Teveration::~Teveration() {

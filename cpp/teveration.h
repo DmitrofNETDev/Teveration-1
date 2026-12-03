@@ -26,8 +26,8 @@ typedef struct tev_model tev_model;
 
 /* The four GGUF files; mmproj may be NULL (text-to-image only). use_gpu 0 keeps everything on the CPU; threads 0 = auto. */
 TEV_API tev_model * tev_load(const char * backbone, const char * adapter, const char * image, const char * mmproj, int use_gpu, int threads);
-/* A one-file model (Teveration-1-small / -balanced / -high.gguf). Its parts are written to the cache on first use
-   ($TEVERATION_HOME or ~/.cache/teveration). vision 0 leaves the vision tower out (text-to-image only). */
+/* A one-file model (Teveration-1-small / -balanced / -high.gguf), read in place: nothing is unpacked.
+   vision 0 leaves the vision tower out (text-to-image only). */
 TEV_API tev_model * tev_load_file(const char * model, int vision, int use_gpu, int threads);
 TEV_API void        tev_free(tev_model * m);
 TEV_API const char * tev_last_error(void);

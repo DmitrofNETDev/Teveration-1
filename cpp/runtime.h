@@ -36,6 +36,7 @@ struct DenseResult {
 
 struct Options {
     std::string backbone, adapter, image, mmproj;      // the four GGUF files; mmproj only for image-to-image and dense
+    bool one_file = false;                             // the four paths are one file that holds all the parts (cpp/single.h)
     bool gpu = true;
     bool verbose = false;                              // show the loaders' log
     int  threads = 0;                                  // 0 = all physical cores

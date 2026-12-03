@@ -1,13 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-03)
 
+- **One file, read in place.** The engine loads `Teveration-1-<quality>.gguf` directly: a patch to the fork's GGUF reader
+  lets each loader take its own part of the file (`cpp/patches/0002`), so nothing is unpacked or copied.
+- **GPU memory.** The low-rank path stays quantized in GPU memory instead of being unpacked to half precision. Its
+  products run on the dequantize + cuBLAS route, which is repeatable where the fork's MMQ kernels were not
+  (`cpp/patches/0003`). Balanced with every feature: 3.7 GB instead of 4.9 GB; text-to-image alone 2.9 GB. Host memory
+  that loading touched is released: process RAM 1.0 GB instead of 2.3 GB. Load 3 s. One picture 0.20 s (was 0.18 s).
 - **One file per model.** `Teveration-1-small.gguf`, `Teveration-1-balanced.gguf` and `Teveration-1-high.gguf` each hold
   the whole model (`build/gguf_single.py`, layout in `docs/FORMAT.md`). Hugging Face carries these three files in place
   of the six part files. The Python package, the `diffusers` and `transformers` classes and the ComfyUI nodes download
   and load them with the 1.0.0 engine archives.
-- **Engine.** `teveration --model FILE.gguf` and the C function `tev_load_file` read the one-file models (`cpp/single.h`).
-  In the engine archives from the next release on.
+- **Engine.** `teveration --model FILE.gguf` and the C function `tev_load_file` read the one-file models.
 
 ## 1.0.0 (2026-12-03)
 

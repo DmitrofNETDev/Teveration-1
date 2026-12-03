@@ -23,17 +23,17 @@ Measured with [`benchmarks/run.py`](benchmarks/run.py) on an RTX 4070, from the 
 | | Jeveration (original) | Teveration 1 small | **balanced** | high |
 |---|---|---|---|---|
 | Download and disk size | 19.08 GB | 2.59 GB | **2.79 GB** | 3.08 GB |
-| GPU memory in use, every feature loaded | 11.4 GB (generator alone) | 4.8 GB | **4.7 GB** | 4.7 GB |
+| GPU memory in use, every feature loaded | 11.4 GB (generator alone) | 3.6 GB | **3.7 GB** | 4.0 GB |
 | Text-to-image, CLIP text score (32 pictures) | 0.321 | 0.316 | **0.323** | 0.322 |
 | Text-to-image, similarity to the original's picture (worst case) | 1 | 0.961 (0.892) | **0.965 (0.851)** | 0.969 (0.920) |
 | Image-to-image, similarity to the original's picture (worst case) | 1 | 0.973 (0.928) | **0.969 (0.934)** | 0.968 (0.943) |
 | Segmentation, pixels agreeing with the original | 100% | 96.1% | **96.6%** | 97.1% |
 | Depth, difference from the original | 0% | 3.7% | **2.4%** | 2.0% |
 | Surface normals, difference from the original | 0° | 8.8° | **7.7°** | 6.5° |
-| One 512 px picture, RTX 4070 | | 0.18 s | **0.18 s** | 0.17 s |
+| One 512 px picture, RTX 4070 | | 0.18 s | **0.20 s** | 0.20 s |
 
-More from the same run, balanced: load 5 s, image-to-image 0.30 s, dense prediction (three maps)
-0.92 s, process RAM 2.3 GB. Text-to-image only (no vision tower): 4.0 GB of GPU memory. On the CPU alone
+Balanced also: load 3 s, image-to-image 0.32 s, dense prediction (three maps) 0.95 s, process RAM 1.0 GB.
+Text-to-image only (no vision tower): 2.9 GB of GPU memory. Memory, load and speed are from engine 1.0.1. On the CPU alone
 (no GPU, 6 threads): 9 s per picture and 4.2 GB of RAM.
 
 How to read this:
@@ -44,8 +44,8 @@ How to read this:
 - This is a fidelity check against the original on a small set (32 + 8 pictures, 4 rooms). The public benchmarks are in
   [Standard benchmarks](#standard-benchmarks).
 - The three variants differ only in the precision of one file (the low-rank path). Balanced is the default.
-- GPU memory is higher than the file size because the low-rank path is held in half precision on a GPU
-  (see [Limits](#limits)); on the CPU everything stays packed as stored.
+- The weights sit in GPU memory once, packed as they are in the file (2.6 GB for balanced). The rest of the GPU memory
+  is working memory: the CUDA context and the buffers of the four networks (see [Limits](#limits)).
 
 ### Image-to-image
 
@@ -188,9 +188,9 @@ teveration dense --model Teveration-1-balanced.gguf --image room.png
 teveration serve --model Teveration-1-balanced.gguf --port 8188
 ```
 
-The executable reads the one-file models from engine version 1.0.1 on. The 1.0.0 archives take a folder with the four
-parts instead: `python -m teveration download` prints it. On first use the file's parts are written to the cache
-(`~/.cache/teveration/parts`, the same size again on disk).
+Engine 1.0.1 reads the file in place: every loader takes its own part of the one file and puts it on the GPU, nothing is
+unpacked or copied. The 1.0.0 archives cannot do that; with them the Python package writes the file's four parts to its
+cache first (`~/.cache/teveration/parts`).
 
 `teveration serve` speaks the OpenAI images API (`POST /v1/images/generations`, `/v1/images/edits`) and the
 AUTOMATIC1111 `txt2img` call, so Open WebUI and other front ends can use it as their image backend.
@@ -204,7 +204,7 @@ image, dense prediction.
 ## What is inside
 
 The model is one GGUF file per quality: `Teveration-1-small.gguf`, `Teveration-1-balanced.gguf`, `Teveration-1-high.gguf`.
-Each holds four parts, which `build/gguf_single.py` packs and the engine unpacks ([docs/FORMAT.md](docs/FORMAT.md)):
+Each holds four parts, which `build/gguf_single.py` packs and the engine reads in place ([docs/FORMAT.md](docs/FORMAT.md)):
 
 | Part | Size | Content |
 |---|---|---|
@@ -280,12 +280,14 @@ python benchmarks/run.py --sources sources --model gguf                     # ne
 
 ## Limits
 
-- **GPU memory is about 4.7 GB, not 2.8.** On a GPU the engine unpacks the low-rank path to half precision when
-  it loads, because the quantized kernels of the CUDA backend did not give repeatable results on these matrices. The
-  ternary backbone, head, decoder and vision tower stay packed. On the CPU nothing is unpacked.
-- **Repeat runs on CUDA are not always bit-identical.** In 1,000 repeats of one request and 3,000 requests of
-  alternating lengths per variant, between 1 in 1,000 and 1 in 100 runs differed from the first, always at rounding
-  level (correlation 0.99999 or higher between the code logits). The CPU path is bit-exact on 1, 4 and all threads. Numbers: [`benchmarks/results/RESULTS.md`](benchmarks/results/RESULTS.md).
+- **GPU memory is the file plus about 1.1 GB of working memory.** The weights are in GPU memory once, packed as in the
+  file; 0.13 GB of it (the token embedding) stays in the mapped file on the host. On top come the CUDA context and the
+  compute buffers of the backbone, the vision tower, the head and the decoder: 3.7 GB in all for balanced with every
+  feature, 2.9 GB for text-to-image alone. The process keeps about 1 GB of RAM (the CUDA runtime and the tokenizer).
+- **Repeat runs on CUDA are not always bit-identical.** A repeated request is: 0 of 200 runs differed in each
+  variant. When requests of different lengths alternate, 3 of 1,797 runs differed, at rounding level (correlation
+  0.99999). Quantized weights take the dequantize + cuBLAS route on CUDA, because the fork's faster kernels for them
+  gave different results in 29 to 61 of 100 repeats; that costs about 0.02 s per picture. The CPU path is bit-exact on 1, 4 and all threads. Numbers: [`benchmarks/results/RESULTS.md`](benchmarks/results/RESULTS.md).
 - **Not the same pictures as the original.** Quality holds on the small benchmark, but outputs drift, and dense maps
   differ by a few percent. Public benchmark scores: [Standard benchmarks](#standard-benchmarks).
 - **AMD, Intel and Apple GPUs are built but not measured on hardware.** See [Where it runs](#where-it-runs).

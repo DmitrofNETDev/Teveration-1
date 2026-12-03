@@ -12,21 +12,20 @@
 
 namespace tev {
 
-// On a GPU the quantized adapter factors are unpacked to half precision when they are loaded, because the fork's CUDA
-// kernels for quantized weights do not repeat on these matrices. Measured on an RTX 4070 (teveration probe --repeat):
-// with Q8_0 factors the same input gave different hidden states in about half of the runs (correlation 0.9996 between
-// runs); with one factor unpacked, a few runs per thousand, and one configuration ended in an illegal memory access.
-// With both in half precision a repeated request is bit-exact, and about one run in a thousand differs at rounding level
-// (correlation 0.99999) when requests of different lengths alternate. The CPU path keeps the factors quantized and is
-// bit-exact. The files stay small; the cost is GPU memory (the factors take 2 GB instead of 0.5 to 1 GB).
-// TEVERATION_ADAPTER_F16 = ab (default) | a | b | none selects the factors, for debugging.
+// The adapter factors stay quantized in GPU memory, as they are in the file. The fork's tensor-core kernels for Q4_0 and
+// Q8_0 weights (MMQ) do not repeat on these matrices: measured on an RTX 4070 (teveration probe --repeat 100), the same
+// input gave different hidden states in 29 (Q4_0), 61 (Q8_0 + Q4_0) and 40 (Q8_0) of 100 runs, correlation 0.9996 to
+// 0.9999 between runs. On the dequantize + cuBLAS route the same factors gave 0 differing runs of 100 in all three
+// qualities, so Teveration::load selects that route (GGML_CUDA_Q_MMQ_MAX_BATCH, cpp/patches/0003).
+// The older workaround is still here for debugging: TEVERATION_ADAPTER_F16 = ab | a | b unpacks the named factors to half
+// precision when they are loaded (2 GB of GPU memory for both instead of 0.5 to 1 GB). Default: none.
 static void adapter_to_f16(llama_adapter_lora * ad) {
     struct Job { ggml_tensor ** slot; ggml_tensor * dst; };
     std::map<ggml_backend_buffer_type_t, ggml_context *> ctxs;
     std::vector<Job> jobs;
     const size_t n = ad->ab_map.size() * 2;
     const char * only = getenv("TEVERATION_ADAPTER_F16");
-    const std::string which = only ? only : "ab";
+    const std::string which = only ? only : "none";
     for (auto & it : ad->ab_map) {
         for (ggml_tensor ** slot : {&it.second.a, &it.second.b}) {
             ggml_tensor * t = *slot;

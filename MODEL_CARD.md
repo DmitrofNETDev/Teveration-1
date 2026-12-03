@@ -49,9 +49,9 @@ The three differ only in the precision of the low-rank path. Each holds the tern
 weight), the low-rank path, the image head, dense heads, decoder and CLIP text tower, and the vision tower. The original
 stack (Qwen3.5-4B, `jeveration.pt`, two decoders, CLIP, TA-TiTok) is 19.08 GB.
 
-You do not have to download by hand: every route below fetches the file it needs. On first use the engine writes the
-file's four parts to its cache (`~/.cache/teveration/parts`, the same size again on disk), because its loaders read one
-part per file.
+You do not have to download by hand: every route below fetches the file it needs. Engine 1.0.1 reads the file in
+place and puts each part on the GPU once; nothing is unpacked. (The 1.0.0 engine archives cannot; with them the
+Python package writes the four parts to `~/.cache/teveration/parts` first.)
 
 These GGUF files need the **Teveration engine**. The backbone uses PrismML's ternary tensor type and the image part is
 an architecture of its own, so stock llama.cpp, Ollama and LM Studio cannot load them (and, being text-chat runtimes,
@@ -115,7 +115,7 @@ python -m teveration --model models/Teveration-1-balanced.gguf serve --port 8188
 ```
 
 The engine's own executable (`teveration t2i --model models/Teveration-1-balanced.gguf --prompt "..."`) reads the one-file
-models from engine version 1.0.1 on. The 1.0.0 archives take the folder that `python -m teveration download` prints.
+models from engine version 1.0.1 on.
 
 ## Where it runs
 
@@ -136,17 +136,17 @@ original's output for the same request.
 | | Jeveration (original) | small | **balanced** | high |
 |---|---|---|---|---|
 | Download and disk size | 19.08 GB | 2.59 GB | **2.79 GB** | 3.08 GB |
-| GPU memory in use, every feature loaded | 11.4 GB (generator alone) | 4.8 GB | **4.7 GB** | 4.7 GB |
+| GPU memory in use, every feature loaded | 11.4 GB (generator alone) | 3.6 GB | **3.7 GB** | 4.0 GB |
 | Text-to-image, CLIP text score (32 pictures) | 0.321 | 0.316 | **0.323** | 0.322 |
 | Text-to-image, similarity to the original's picture (worst case) | 1 | 0.961 (0.892) | **0.965 (0.851)** | 0.969 (0.920) |
 | Image-to-image, similarity to the original's picture (worst case), 8 pictures | 1 | 0.973 (0.928) | **0.969 (0.934)** | 0.968 (0.943) |
 | Segmentation, pixels agreeing with the original (4 rooms) | 100% | 96.1% | **96.6%** | 97.1% |
 | Depth, difference from the original | 0% | 3.7% | **2.4%** | 2.0% |
 | Surface normals, difference from the original | 0° | 8.8° | **7.7°** | 6.5° |
-| One 512 px picture, RTX 4070 | | 0.18 s | **0.18 s** | 0.17 s |
+| One 512 px picture, RTX 4070 | | 0.18 s | **0.20 s** | 0.20 s |
 
-Balanced also: load 5 s, image-to-image 0.30 s, dense prediction 0.92 s, process RAM 2.3 GB;
-text-to-image only needs 4.0 GB of GPU memory. On the CPU alone: 9 s per picture, 4.2 GB of RAM.
+Balanced also: load 3 s, image-to-image 0.32 s, dense prediction 0.95 s, process RAM 1.0 GB;
+text-to-image only needs 2.9 GB of GPU memory (memory, load and speed: engine 1.0.1). On the CPU alone: 9 s per picture, 4.2 GB of RAM.
 
 The pictures match their prompts as well as the original's do, but they are not the same pictures: compositions and
 colours shift. This is a small-sample fidelity check against the original. The public benchmarks follow.
@@ -225,10 +225,10 @@ The full analysis and every measurement:
 
 ## Limits
 
-- GPU memory is about 4.7 GB, more than the files: on a GPU the low-rank path is held in half precision, because the
-  quantized kernels of the CUDA backend did not give repeatable results on these matrices. On the CPU nothing is unpacked.
-- On CUDA, between 1 in 1,000 and 1 in 100 runs differ from a repeat of themselves, at rounding level (correlation
-  0.99999 or higher). The CPU path is bit-exact.
+- GPU memory is the file plus about 1.1 GB of working memory (CUDA context and compute buffers): 3.7 GB for balanced
+  with every feature, 2.9 GB for text-to-image alone. The weights are in GPU memory once, packed as in the file.
+- On CUDA a repeated request gave the same result in 200 of 200 runs; with requests of alternating lengths, 3 of 1,797
+  runs differed at rounding level (correlation 0.99999). The CPU path is bit-exact.
 - Outputs drift from the original's; dense maps differ by a few percent. Public benchmark scores are under Standard benchmarks.
 - AMD, Intel and Apple GPUs are built and self-tested in CI but not measured on hardware.
 - No training was done. A distilled successor at about 1.5 GB is planned.

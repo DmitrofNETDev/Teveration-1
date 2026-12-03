@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <thread>
 
 namespace tev {
@@ -162,6 +163,15 @@ void Teveration::load(const Options & o) {
         mtmd_log_set(quiet_log, nullptr);
     }
     if (opt.threads <= 0) opt.threads = std::max(1u, std::thread::hardware_concurrency() / 2);
+    // CUDA: Q4_0 and Q8_0 weights take the dequantize + cuBLAS route; the fork's MMQ kernels for them are not repeatable on
+    // the adapter's matrices (see cpp/backbone.cpp). The variable is read once, when the first such product runs.
+    if (!getenv("GGML_CUDA_Q_MMQ_MAX_BATCH")) {
+#ifdef _WIN32
+        _putenv_s("GGML_CUDA_Q_MMQ_MAX_BATCH", "0");
+#else
+        setenv("GGML_CUDA_Q_MMQ_MAX_BATCH", "0", 0);
+#endif
+    }
     llama_backend_init();
     // a one-file model: every loader reads its own part of the same file (gguf_set_part, cpp/patches)
     gguf_set_part(opt.one_file ? "image" : "");

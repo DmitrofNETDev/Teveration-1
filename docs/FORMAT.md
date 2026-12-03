@@ -14,10 +14,14 @@ the tasks that read a picture.
 - `single.version` (1), `single.quality`, and for each part `single.<part>.offset`, `single.<part>.size` (where its tensor
   data is, relative to the start of the data section) and `single.<part>.file` (the part's file name).
 
-The loaders (llama.cpp, its multimodal library, the image loader) each read one model per file. The engine therefore
-writes the parts to its cache on first use (`$TEVERATION_HOME` or `~/.cache/teveration`, folder `parts`) and loads them
-from there: `unpack_single` in `teveration/engine.py` and `cpp/single.h`. The unpacked parts are byte-identical to the
-files below (`gguf_single.py --check` compares them). The cost is the model's size a second time on disk.
+The loaders (llama.cpp, its LoRA loader, its multimodal library, the image loader) each expect one model per file. A
+patch to the fork's GGUF reader (`cpp/patches/0002`) adds `gguf_set_part(name)`: the next file that is opened presents
+only that part, with the prefixes removed and the tensor offsets still pointing into the one data section. The engine
+names the part before each loader runs, so all four read the same file in place and nothing is unpacked.
+
+Engines before 1.0.1 do not have the patch. For them `unpack_single` in `teveration/engine.py` writes the parts to the
+cache (`$TEVERATION_HOME` or `~/.cache/teveration`, folder `parts`); they are byte-identical to the files below
+(`gguf_single.py --check` compares them).
 
 ## The parts
 
@@ -54,8 +58,8 @@ applies LoRA to rotated weights. `U A` is not Jeveration's LoRA. It is the close
 `B A + (Wq - T)`: the original LoRA plus what ternarization removed, weighted by the inputs the matrix sees on calibration
 prompts (`build/refit.py`). When a factor is quantized, `U` is rounded first and `A` is solved again for the rounded `U`.
 
-On a GPU the engine unpacks both factors to half precision when it loads the adapter (`cpp/backbone.cpp` says why); on
-the CPU they are used as stored.
+The factors are used as stored, on the CPU and on a GPU. On CUDA their products take the dequantize + cuBLAS route
+(`cpp/backbone.cpp` says why).
 
 Linear attention stores its 32 value heads grouped by key head in the checkpoint and tiled in GGUF; the rows of `U`
 (`attn_qkv`, `attn_gate`) and the columns of `A` (`ssm_out`) are reordered accordingly (`v_tiled` in `build/gguf_export.py`).

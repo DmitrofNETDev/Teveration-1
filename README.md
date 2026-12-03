@@ -58,8 +58,49 @@ How to read this:
 ## Standard benchmarks
 
 <!-- standard-benchmarks:begin -->
-GenEval, DPG-Bench, HPSv2.1, NYUv2 and image-to-image structure fidelity are being measured for Teveration and for the
-original with `benchmarks/standard.py`. The results appear here when the run ends.
+Measured on one RTX 4070 with [`benchmarks/standard.py`](benchmarks/standard.py). Teveration and the original
+answer every request with the same random state and sampling draw and are scored by the same harness; the paper's
+own numbers are shown as a check of the harness.
+
+**Text-to-image** (GenEval: 553 prompts, 4 pictures each; DPG-Bench: 1,065 prompts, 4 pictures each; HPSv2.1: 3,200 prompts)
+
+| | GenEval ↑ | DPG-Bench ↑ | HPSv2.1 ↑ |
+|---|---|---|---|
+| Jeveration, as published | 0.740 | 78.24 | 28.06 |
+| Jeveration (original), this harness | 0.733 | 77.76 | 28.05 |
+| Teveration 1 small | 0.706 | 77.08 | 27.68 |
+| **Teveration 1 balanced** | 0.715 | 77.71 | 27.91 |
+| Teveration 1 high | 0.721 | 77.85 | 27.97 |
+
+**Dense prediction**, the 654 NYUv2 test pictures against ground truth
+
+| | Segmentation mIoU ↑ | Depth abs. error (m) ↓ | Depth δ1 ↑ | Normals mean error (°) ↓ |
+|---|---|---|---|---|
+| Jeveration, as published | 67.7 | 0.267 | 0.898 | 24.2 |
+| Jeveration (original), this harness | 67.6 | 0.267 | 0.898 | 24.2 |
+| Teveration 1 small | 65.9 | 0.283 | 0.881 | 25.4 |
+| **Teveration 1 balanced** | 66.8 | 0.278 | 0.888 | 25.0 |
+| Teveration 1 high | 67.0 | 0.275 | 0.890 | 24.9 |
+
+**Image-to-image**, structure kept from the input, 341 COCO val2017 photos. The paper's own test set is not published, so
+its numbers (0.880, 0.802, 0.937) are from other pictures and are not comparable; compare the rows with each other.
+
+| | Edges to image, HED F1 ↑ | Depth to image, δ1 ↑ | Colorize, Canny F1 ↑ |
+|---|---|---|---|
+| Jeveration (original), this harness | 0.758 | 0.769 | 0.749 |
+| Teveration 1 small | 0.743 | 0.751 | 0.741 |
+| **Teveration 1 balanced** | 0.746 | 0.764 | 0.745 |
+| Teveration 1 high | 0.750 | 0.755 | 0.746 |
+
+What differs from the papers' protocols: the GenEval detector is the Mask2Former Swin-S COCO checkpoint of its authors
+(run through transformers) instead of mmdet's retraining of the same network, and the image-to-image set is described above.
+Full protocol, per-task scores and request-by-request differences: [STANDARD.md](benchmarks/results/standard/STANDARD.md).
+
+![geneval benchmark pictures, one row per model](benchmarks/results/standard/standard_geneval.jpg)
+
+![hps benchmark pictures, one row per model](benchmarks/results/standard/standard_hps.jpg)
+
+Rows from the top: original, small, balanced, high. Columns are requests spread evenly over the benchmark, not chosen.
 <!-- standard-benchmarks:end -->
 
 ## Where it runs

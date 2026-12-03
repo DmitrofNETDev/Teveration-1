@@ -160,8 +160,9 @@ def main():
 
     ev.dev = torch.device("cuda")
     metrics = ev.score(res)
-    folder = a.model or os.path.dirname(__import__("huggingface_hub").hf_hub_download("DmitrofNET/Teveration-1", GGUF["backbone"]))
-    size = lambda f: os.path.getsize(os.path.join(folder, f))  # noqa: E731
+    from teveration.engine import find_model
+    folders = {q: find_model(a.model, True, q) for q in ADAPTERS}          # the parts of each quality (unpacked one-file models)
+    size = lambda f: next(os.path.getsize(os.path.join(d, f)) for d in folders.values() if os.path.exists(os.path.join(d, f)))  # noqa: E731
     common = sum(size(f) for f in GGUF.values())
     orig_files = {"Qwen3.5-4B": m + "Qwen3.5-4B", "jeveration.pt": m + "official/jeveration.pt", "decoder512.pt": m + "official/decoder512.pt",
                   "source_decoder512.pt": m + "official/source_decoder512.pt", "CLIP ViT-L/14-336": m + "clip/open_clip_model.safetensors",
